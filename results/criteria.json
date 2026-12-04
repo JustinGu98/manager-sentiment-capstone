@@ -12,9 +12,9 @@
   },
   "fidelity_rerun_post_hoc": {
     "criterion": "fidelity rerun with the variant chosen by correlation with the authors' index (post hoc, run once)",
-    "r2os": 0.019875873710804015,
-    "cw": 1.2244442646453662,
-    "cw_p": 0.11039233982480012,
+    "r2os": 0.01987587385651146,
+    "cw": 1.2244442633779309,
+    "cw_p": 0.11039234006373244,
     "threshold_p": 0.1,
     "met": false,
     "window": "2007-01 to 2014-12",

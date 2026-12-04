@@ -164,35 +164,35 @@ def test_walk_forward_uses_past_data_only(model, grid):
 
 
 # ---------------------------------------------------------------- MD&A sample and parsing
-def test_sample_quota_and_determinism():
+def test_sample_quota_determinism_and_replacement():
     f = _filings()
-    a, b = lt.draw_sample(f, CFG, 42), lt.draw_sample(f, CFG, 42)
+    elig = pd.Series(np.random.default_rng(1).random(len(f)) < 0.7, index=f.index)   # 30% lack a usable MD&A
+    a, b = lt.draw_sample(f, CFG, 42, elig), lt.draw_sample(f, CFG, 42, elig)
     pd.testing.assert_frame_equal(a, b)
     q = a.groupby(["ym", "is_10k"])["quota"].first().groupby("ym").sum()
     assert (q == 30).all()
+    assert (a.groupby("ym")["chosen"].sum() == 30).all()
+    assert a.loc[a["chosen"], "eligible"].all()
+    for _, g in a.groupby(["ym", "is_10k"]):                      # chosen = first eligible candidates in rank order
+        g = g.sort_values("rank")
+        last = g.loc[g["chosen"], "rank"].max()
+        assert g.loc[(g["rank"] <= last) & g["eligible"], "chosen"].all()
     assert not a["ffind"].isin(CFG["data"]["exclude_ffind_market"]).any()
 
 
-def test_mdna_from_submission_main_document_only():
-    from mgrsent import text as tx
-    D = {"words": frozenset({"THE", "RESULTS", "IMPROVED", "STRONG", "LOSS", "SALES", "WE", "OPERATIONS"}),
-         "pos_cur": frozenset({"IMPROVED", "STRONG"}), "neg_cur": frozenset({"LOSS"}), "pos_11": frozenset(),
+def test_archive_of():
+    assert [lt.archive_of(pd.Timestamp(d)) for d in ("1997-03-01", "2001-01-02", "2005-12-31", "2006-01-01",
+                                                     "2020-12-31", "2023-05-05")] == \
+        ["1993-2000", "2001-2005", "2001-2005", "2006-2010", "2016-2020", "2023"]
+
+
+def test_sentences_and_dictionary_tone():
+    D = {"words": frozenset({"THE", "RESULTS", "IMPROVED", "LOSS", "WE", "OPERATIONS"}),
+         "pos_cur": frozenset({"IMPROVED"}), "neg_cur": frozenset({"LOSS"}), "pos_11": frozenset(),
          "neg_11": frozenset()}
-    body = " ".join(["We improved the results of operations."] * 40)
-    raw = (f"<DOCUMENT><TYPE>10-K<TEXT><html><p>Item 7. Management's Discussion and Analysis of Financial Condition</p>"
-           f"<p>{body}</p><table><tr><td>Sales 100</td></tr></table><p>Item 8. Financial Statements</p></html></TEXT>"
-           f"</DOCUMENT><DOCUMENT><TYPE>EX-99<TEXT>Loss loss loss</TEXT></DOCUMENT>")
-    s = lt.extract_mdna(raw, "10-K", D, 50)
-    assert s is not None and "Loss loss" not in s and "Sales 100" not in s
-    assert lt.dictionary_tone(s, D)["lm_tone"] > 0
+    s = " ".join(["We improved the results of operations."] * 40) + " Loss."
     assert len(lt.sentences(s)) == 40
-
-
-def test_user_agent_from_env_file(tmp_path, monkeypatch):
-    monkeypatch.delenv("SEC_USER_AGENT", raising=False)
-    p = tmp_path / ".env"
-    p.write_text('OTHER=1\nSEC_USER_AGENT="Test Person test@example.org"\n')
-    assert lt.user_agent(p, "SEC_USER_AGENT") == "Test Person test@example.org"
+    assert lt.dictionary_tone(s, D)["lm_tone"] > 0
 
 
 def test_phase2_runner_smoke_synthetic():
@@ -226,7 +226,19 @@ def test_phase2_runner_smoke_synthetic():
                   "grids": {"ridge": {"alpha": [1.0, 100.0]},
                             "rf": {"n_estimators": [20], "max_depth": [2], "min_samples_leaf": [10],
                                    "max_features": [0.5]}}}}
-    out = phase2.run(fl, ff48, fac, gw, cfg, n_jobs=1)
-    assert {"criterion_a", "criterion_b", "panel", "rotation", "ml", "market"} <= set(out)
-    assert out["panel"]["n"].iloc[0] > 40 * 70 and len(out["rotation"]) == 6 and len(out["ml"]) == 2
-    assert out["ml_shap"]["rf"] is not None and out["ml_shap"]["ridge"] is None
+    out = phase2.evaluate(fl, ff48, fac, cfg)
+    ca, cb = phase2.criteria(out, cfg)
+    assert {"met", "r2os", "cw_p"} <= set(ca) and {"met", "alpha_p_boot"} <= set(cb)
+    assert out["panel"]["n"].iloc[0] > 40 * 70 and len(out["rotation"]) == 6
+    m = phase2.run_ml(out["market_index"]["z"], gw, fac["Mkt-RF"], cfg, n_jobs=1)
+    assert len(m["table"]) == 3 and m["shap"]["rf"] is not None and m["shap"]["ridge"] is None
+    from mgrsent import phase3
+    tt = phase3.timing_table({"x": out["market_fc_detrended"]}, fac["Mkt-RF"], fac["RF"], cfg)
+    assert len(tt) == 3 and (tt["cer_lo"] <= tt["cer_hi"]).all()
+    rec = pd.Series((np.arange(len(mon)) % 40 < 6).astype(int), index=mon)
+    c2 = {**cfg, "extension": {**cfg["extension"], "subperiods": [["2005-01", "2007-12"], ["2008-01", "2011-11"]]}}
+    sp = phase3.subperiods(out["market_fc_detrended"], out["panel_fc_detrended"],
+                           out["rotation_returns"][("detrended", 10)], fac, fac["Mkt-RF"], fac["RF"], c2)
+    assert list(sp["period"]) == ["full", "before 2008", "2008 to 2014"]
+    assert len(phase3.regimes(out["market_fc_detrended"], out["panel_fc_detrended"],
+                              out["rotation_returns"][("detrended", 10)], rec)) == 2

@@ -205,7 +205,7 @@ def main():
 
     # ------------------------------------------------ Phase 1
     # fidelity fix: variants chosen only by correlation with the authors' index (no returns)
-    counts = text.load_counts(raw / "sraf", cfg)
+    counts = text.load_counts(raw / "sraf", cfg, text.FIDELITY_ARCHIVES)
     fid = fdl.run(filings, counts, jlmz, cfg)
     fid["table"].to_csv(out / "fidelity_variants.csv", index=False)
     (out / "fidelity_text_coverage.json").write_text(json.dumps(fid["coverage"], indent=2) + "\n")
@@ -231,21 +231,10 @@ def main():
                       ic["detrend_min_obs"])
     rp.fig_indices(res, jlmz, bw, detr, out / "figures" / "fig_indices.pdf")
 
-    # ------------------------------------------------ Phase 2 (only with --phase2)
+    # ------------------------------------------------ Phases 2 and 3 (only with --phase2)
     if args.phase2:
-        from mgrsent import phase2
-        p2 = phase2.run(filings, data.load_ff48(raw), data.load_factors(raw), gw, cfg)
-        for k in ("market", "panel", "rotation", "ml"):
-            p2[k].to_csv(out / f"phase2_{k}.csv", index=False)
-        p2["market_index"].to_csv(out / "phase2_market_index.csv", index_label="month")
-        for k, v in p2["industry_index"].items():
-            v.to_csv(out / f"phase2_industry_{k}.csv", index_label="month")
-        pd.concat({k: v for k, v in p2["ml_tuning"].items()}, names=["model", "i"]).to_csv(out / "phase2_ml_tuning.csv")
-        crit = json.loads((out / "criteria.json").read_text())
-        crit.update({"primary_statistical": p2["criterion_a"], "economic": p2["criterion_b"]})
-        (out / "criteria.json").write_text(json.dumps(crit, indent=2) + "\n")
-        log.info("Criterion (a): %s", p2["criterion_a"])
-        log.info("Criterion (b): %s", p2["criterion_b"])
+        from mgrsent import extension
+        extension.run(filings, gw, bw, raw, out, cfg)
 
     M = rp.Macros()
     macros_phase1(M, res, cfg)

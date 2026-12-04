@@ -17,34 +17,71 @@ from . import index as ix
 
 
 # ---------------------------------------------------------------- indices
-def industry_indices(filings: pd.DataFrame, months: pd.PeriodIndex, cfg: dict) -> dict[str, pd.DataFrame]:
-    """48 industry tone indices (form-type adjusted within industry, market gap as fallback), the approved
-    detrended predictor z and the recursively standardised level (robustness). Columns 1..48 (SRAF FFInd)."""
+def _tone(f: pd.DataFrame, months: pd.PeriodIndex, cfg: dict, by: str | None, seasonal: bool,
+          fallback: pd.Series | None = None) -> pd.DataFrame:
     ic = cfg["index"]
-    f = filings[filings["ffind"].between(1, 48)].copy()
-    mkt_gap = ix.form_gap(f, months, None, ic["seasonal_window"], ic["seasonal_min_filings"])["all"]
-    f["net_sa"] = ix.seasonal_adjust(f, months, "ffind", ic["seasonal_window"], ic["seasonal_min_filings"],
-                                     fallback=mkt_gap)
-    lv = ix.pooled_ma(f, months, ic["ma_months"], "net_sa", by="ffind", min_count=ic["industry_min_filings"])
-    lv = lv.reindex(columns=range(1, 49))
-    lv_raw = ix.pooled_ma(f, months, ic["ma_months"], "net", by="ffind", min_count=ic["industry_min_filings"])
-    lv_raw = lv_raw.reindex(columns=range(1, 49))
+    f = f.copy()
+    if seasonal:
+        f["tone_used"] = ix.seasonal_adjust(f, months, by, ic["seasonal_window"], ic["seasonal_min_filings"],
+                                            fallback=fallback)
+    else:
+        f["tone_used"] = (f["n_pos"] - f["n_neg"]) / f["n_words"]
+    return f
+
+
+def industry_indices(filings: pd.DataFrame, months: pd.PeriodIndex, cfg: dict, weight: str | None = None,
+                     seasonal: bool = True) -> dict[str, pd.DataFrame]:
+    """Industry tone indices (form-type adjusted within industry, market gap as fallback), the approved detrended
+    predictor z and the recursively standardised level (robustness). Columns 1..48 (SRAF FFInd); an industry
+    with no filings left (for example after the SIC exclusion) is all-NaN and drops out downstream."""
+    ic = cfg["index"]
+    f = filings[filings["ffind"].between(1, 48)]
+    mkt_gap = ix.form_gap(f, months, None, ic["seasonal_window"], ic["seasonal_min_filings"])["all"] if seasonal else None
+    f = _tone(f, months, cfg, "ffind", seasonal, mkt_gap)
+    lv = ix.pooled_ma(f, months, ic["ma_months"], "tone_used", by="ffind", weight=weight,
+                      min_count=ic["industry_min_filings"]).reindex(columns=range(1, 49))
     start = cfg["extension"]["index_start"]
-    lv, lv_raw = lv.loc[start:], lv_raw.loc[start:]
+    lv = lv.loc[start:]
     z = ix.detrend(lv, ic["detrend_months"], ic["detrend_min_sd_obs"], ic["detrend_min_obs"])
     level = ix.standardise_expanding(lv, start, ic["detrend_min_sd_obs"])
-    return {"level": lv, "level_unadjusted": lv_raw, "z": z, "z_level": level}
+    return {"level": lv, "z": z, "z_level": level}
 
 
-def market_index(filings: pd.DataFrame, months: pd.PeriodIndex, cfg: dict) -> dict[str, pd.Series]:
+def market_index(filings: pd.DataFrame, months: pd.PeriodIndex, cfg: dict, weight: str | None = None,
+                 seasonal: bool = True) -> dict[str, pd.Series]:
     """Long-sample market index (FF48 ex financials and utilities), form-type adjusted; detrended and level."""
     ic = cfg["index"]
-    m = filings[~filings["ffind"].isin(cfg["data"]["exclude_ffind_market"])].copy()
-    m["net_sa"] = ix.seasonal_adjust(m, months, None, ic["seasonal_window"], ic["seasonal_min_filings"])
+    m = filings[~filings["ffind"].isin(cfg["data"]["exclude_ffind_market"])]
+    m = _tone(m, months, cfg, None, seasonal)
     start = cfg["extension"]["index_start"]
-    lv = ix.pooled_ma(m, months, ic["ma_months"], "net_sa")["all"].loc[start:]
+    lv = ix.pooled_ma(m, months, ic["ma_months"], "tone_used", weight=weight)["all"].loc[start:]
     return {"level": lv, "z": ix.detrend(lv, ic["detrend_months"], ic["detrend_min_sd_obs"], ic["detrend_min_obs"]),
             "z_level": ix.standardise_expanding(lv, start, ic["detrend_min_sd_obs"])}
+
+
+def phase2_filings(filings: pd.DataFrame, counts: pd.DataFrame | None, cfg: dict, base: str) -> pd.DataFrame:
+    """Filings for every Phase 2/3 index: operating filers (valid SIC, not 9990-9999, SRAF dictionary words >=
+    operating_min_words), approved forms, header SIC outside phase2.exclude_sic (paper: no financial or utility
+    firms). With a text base other than SRAF summary counts, n_words / n_pos / n_neg are replaced by our counts of
+    that section and dictionary (filings without such counts are dropped)."""
+    text, dic, forms, uni = base.split("|")
+    f = filings.copy()
+    sic = f["sic"]
+    keep = (sic > 0) & ~sic.between(9990, 9999) & (f["n_words"] >= cfg["fidelity_variants"]["operating_min_words"])
+    for lo, hi in cfg["phase2"]["exclude_sic"]:
+        keep &= ~sic.between(lo, hi)
+    if forms == "without_sb":
+        keep &= ~f["form"].isin(("10KSB", "10KSB40", "10QSB"))
+    f = f[keep]
+    if text != "sraf_summary":
+        c = counts.drop(columns=[x for x in ("date", "cik", "form") if x in counts.columns]).drop_duplicates("acc")
+        d = "cur" if dic == "current" else "11"
+        c = c[["acc", f"{text}_words", f"{text}_pos_{d}", f"{text}_neg_{d}"]]
+        c.columns = ["acc", "t_words", "t_pos", "t_neg"]
+        f = f.merge(c, on="acc", how="inner")
+        f = f[f["t_words"] > 0].assign(sraf_words=lambda d: d["n_words"])
+        f = f.assign(n_words=f["t_words"], n_pos=f["t_pos"], n_neg=f["t_neg"]).drop(columns=["t_words", "t_pos", "t_neg"])
+    return f.reset_index(drop=True)
 
 
 # ---------------------------------------------------------------- panel forecasts (criterion a)

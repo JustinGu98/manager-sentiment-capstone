@@ -1,24 +1,20 @@
-"""Phase 2.3: language-model tone of MD&A (approved Phase 0 decision 7).
+"""Phase 2.3: language-model tone of MD&A (approved Phase 0 decision 7; text source decided 2026-12-04:
+the local SRAF cleaned archives 1993-2025, no SEC requests).
 
-Sample: 30 filings per month, 1997:01-2025:12, FF48 ex financials and utilities, 10-K and 10-Q forms in
-proportion to the month's filings; candidates are pre-drawn in a fixed random order (seed) and a filing whose
-MD&A cannot be extracted is replaced by the next candidate of the same month and form family.
-Text: the filing's full submission from EDGAR (declared User-Agent from the gitignored .env, at most
-`sec_rate_per_s` requests per second), main document only, tables removed, MD&A by the same rules as text.py.
-Tone: sentence labels from FinBERT-tone; document tone = (positive - negative sentences) / sentences; the LM
-dictionary tone of the same MD&A text is stored alongside for the like-for-like comparison.
+Sample: 30 filings per month, 1997:01-2025:12, drawn from the Phase 2 filing universe (operating filers, no
+financial or utility SIC, FF48 ex financials and utilities), 10-K and 10-Q forms in proportion to the month's
+filings. Candidates are pre-drawn in a fixed random order (seed); a candidate whose MD&A has fewer than
+`mdna_min_words` dictionary words (known from our counts) is replaced by the next candidate of the same month and
+form family. MD&A: the same rules as text.py on the SRAF Stage One text. Tone: sentence labels from FinBERT-tone;
+document tone = (positive - negative sentences) / sentences; the LM dictionary tone of the same MD&A text and the
+main-document tone of the same filing are stored alongside.
 """
 from __future__ import annotations
 
 import gzip
-import html
 import logging
-import os
 import re
-import time
 from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 
 import numpy as np
 import pandas as pd
@@ -26,121 +22,65 @@ import pandas as pd
 from . import text as tx
 
 log = logging.getLogger(__name__)
-DOC = re.compile(r"<DOCUMENT>(.*?)</DOCUMENT>", re.S | re.I)
-TYPE = re.compile(r"<TYPE>\s*([^\s<]+)", re.I)
-TABLE = re.compile(r"<table.*?</table>", re.S | re.I)
-TAG = re.compile(r"<[^>]+>")
 SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z(\"'])")
+MODEL_REVISION = "4921590d3c0c3832c0efea24c8381ce0bda7844b"   # yiyanghkust/finbert-tone on the Hugging Face Hub
 
 
 # ---------------------------------------------------------------- sample
-def draw_sample(filings: pd.DataFrame, cfg: dict, seed: int) -> pd.DataFrame:
-    """Candidate list: per month and form family, every eligible filing in a fixed random order (`rank`), with
-    the family's quota (30 split by the month's 10-K share, largest remainder)."""
+def draw_sample(filings: pd.DataFrame, cfg: dict, seed: int, eligible: pd.Series | None = None) -> pd.DataFrame:
+    """Per month and form family: candidates in a fixed random order (`rank`) and the family's quota (30 split
+    by the month's 10-K share). `eligible` (bool by row, e.g. MD&A long enough) marks usable candidates; the
+    sample is the first `quota` eligible candidates in rank order (`chosen`)."""
     lm = cfg["lm"]
     f = filings[~filings["ffind"].isin(cfg["data"]["exclude_ffind_market"])]
     f = f[(f["ym"] >= pd.Period(lm["start"], "M")) & (f["ym"] <= pd.Period(lm["end"], "M"))]
+    ok = pd.Series(True, index=f.index) if eligible is None else eligible.reindex(f.index).fillna(False)
+    f = f.assign(eligible=ok.values)
     rng = np.random.default_rng(seed)
     out = []
     for ym, g in f.sort_values("acc").groupby("ym"):
-        share = g["is_10k"].mean()
-        nk = int(round(lm["per_month"] * share))
+        nk = int(round(lm["per_month"] * g["is_10k"].mean()))
         for fam, quota in ((True, nk), (False, lm["per_month"] - nk)):
             h = g[g["is_10k"] == fam]
             if h.empty:
                 continue
             h = h.iloc[rng.permutation(len(h))].assign(rank=np.arange(len(h)), quota=quota)
-            out.append(h[["acc", "cik", "date", "ym", "form", "ffind", "is_10k", "n_words", "n_pos", "n_neg",
-                          "rank", "quota"]])
+            h["chosen"] = h["eligible"] & (h["eligible"].cumsum() <= quota)
+            out.append(h[["acc", "cik", "date", "ym", "form", "ffind", "is_10k", "rank", "quota", "eligible", "chosen"]])
     return pd.concat(out, ignore_index=True)
 
 
-# ---------------------------------------------------------------- EDGAR
-def user_agent(env_path: Path, var: str) -> str:
-    """Read the SEC User-Agent from the gitignored .env file (never from code or config, never logged)."""
-    if os.environ.get(var):
-        return os.environ[var]
-    for line in env_path.read_text().splitlines():
-        k, _, v = line.partition("=")
-        if k.strip() == var:
-            return v.strip().strip('"').strip("'")
-    raise RuntimeError(f"{var} missing from {env_path}")
+def archive_of(date: pd.Timestamp) -> str:
+    y = date.year
+    if y <= 2000:
+        return "1993-2000"
+    if y <= 2020:
+        lo = 2001 + 5 * ((y - 2001) // 5)
+        return f"{lo}-{lo + 4}"
+    return str(y)
 
 
-class Edgar:
-    def __init__(self, ua: str, rate_per_s: float):
-        self.ua, self.gap, self.last = ua, 1.0 / rate_per_s, 0.0
-
-    def get(self, url: str, tries: int = 4) -> bytes | None:
-        for k in range(tries):
-            wait = self.gap - (time.monotonic() - self.last)
-            if wait > 0:
-                time.sleep(wait)
-            self.last = time.monotonic()
-            try:
-                with urlopen(Request(url, headers={"User-Agent": self.ua, "Accept-Encoding": "identity"}),
-                             timeout=60) as r:
-                    return r.read()
-            except HTTPError as e:
-                if e.code == 404:
-                    return None
-                time.sleep(2 ** (k + 1) * (5 if e.code in (403, 429) else 1))
-            except URLError:
-                time.sleep(2 ** (k + 1))
-        return None
-
-
-def submission_url(cik: int, acc: str) -> str:
-    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{acc.replace('-', '')}/{acc}.txt"
-
-
-def html_to_text(s: str) -> str:
-    s = TABLE.sub(" ", s)
-    s = re.sub(r"<(br|p|div|tr|li|h\d)[^>]*>", "\n", s, flags=re.I)
-    return html.unescape(TAG.sub(" ", s))
-
-
-def main_and_whole(raw: str, form: str) -> tuple[str, str]:
-    """Main document (first <DOCUMENT> of the filing's form type, else the first document) and all documents."""
-    docs = DOC.findall(raw) or [raw]
-    main = next((d for d in docs if (TYPE.search(d) or [None, ""])[1].upper().startswith(form.upper()[:4])), docs[0])
-    return html_to_text(main), " ".join(html_to_text(d) for d in docs)
-
-
-def extract_mdna(raw: str, form: str, D: dict, min_words: int) -> str | None:
-    main, whole = main_and_whole(raw, form)
-    return tx.mdna(main, whole, "Q" not in form.upper(), D, min_words)
-
-
-def collect(sample: pd.DataFrame, out_dir: Path, edgar: Edgar, D: dict, min_words: int) -> pd.DataFrame:
-    """Walk candidates in rank order until each month-family quota is met. MD&A text is cached as gzip in
-    out_dir (not in git); a rerun reads the cache and makes no request for cached filings."""
+def extract_sample(sample: pd.DataFrame, sraf: Path, out_dir: Path, D: dict, min_words: int) -> pd.DataFrame:
+    """Write the MD&A text of every chosen filing to out_dir/<acc>.txt.gz (not in git); cached across runs."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    log_rows = []
-    for (ym, fam), g in sample.sort_values("rank").groupby(["ym", "is_10k"], sort=True):
-        need = int(g["quota"].iloc[0])
-        got = 0
+    s = sample[sample["chosen"]].copy()
+    s["archive"] = pd.to_datetime(s["date"]).map(archive_of)
+    rows = []
+    for arc, g in s.groupby("archive"):
+        todo = {a for a in g["acc"] if not (out_dir / f"{a}.txt.gz").exists()}
+        got = tx.read_members(sraf / "cleaned" / f"10-X_C_{arc}.zip", todo) if todo else {}
         for _, c in g.iterrows():
-            if got >= need:
-                break
             p = out_dir / f"{c['acc']}.txt.gz"
-            miss = out_dir / f"{c['acc']}.none"
-            if p.exists():
-                ok = True
-            elif miss.exists():
-                ok = False
-            else:
-                raw = edgar.get(submission_url(c["cik"], c["acc"]))
-                s = extract_mdna(raw.decode("utf-8", "ignore"), c["form"], D, min_words) if raw else None
-                ok = s is not None
-                if ok:
+            if not p.exists() and c["acc"] in got:
+                raw, form = got[c["acc"]]
+                whole = tx.HEADER.sub(" ", raw)
+                m = tx.mdna(tx.EXHIBIT.sub(" ", whole), whole, "Q" not in form.upper(), D, min_words)
+                if m is not None:
                     with gzip.open(p, "wt", encoding="utf-8") as fh:
-                        fh.write(s)
-                else:
-                    miss.write_text("no MD&A" if raw else "download failed")
-            log_rows.append({"acc": c["acc"], "ym": ym, "is_10k": fam, "rank": c["rank"], "ok": ok})
-            got += ok
-    return pd.DataFrame(log_rows)
+                        fh.write(m)
+            rows.append({"acc": c["acc"], "ok": p.exists()})
+        log.info("MD&A extracted from %s: %d filings", arc, len(g))
+    return pd.DataFrame(rows)
 
 
 # ---------------------------------------------------------------- tone
@@ -150,29 +90,44 @@ def sentences(s: str, min_words: int = 5) -> list[str]:
 
 
 class FinBert:
-    def __init__(self, name: str, device: str | None = None, batch: int = 64):
+    def __init__(self, name: str, device: str | None = None, batch: int = 256, max_length: int = 128,
+                 half: bool = True):
+        """Half precision on MPS is 3.2x faster; on 11,470 MD&A sentences its labels agree with full precision
+        for 99.98%. max_length 128 tokens truncates about 2% of sentences (token length p95 94, p99 226)."""
         import torch
-        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+        from transformers import BertForSequenceClassification, BertTokenizerFast
         self.torch = torch
         self.dev = device or ("mps" if torch.backends.mps.is_available() else "cpu")
-        self.tok = AutoTokenizer.from_pretrained(name)
-        self.model = AutoModelForSequenceClassification.from_pretrained(name).to(self.dev).eval()
+        # the model repo ships only vocab.txt (uncased FinVocab): build the WordPiece tokenizer explicitly
+        from huggingface_hub import snapshot_download
+        # Pinned snapshot loaded from its local folder: no Hub request at load time (transformers 5 otherwise
+        # starts a background safetensors-conversion request for .bin weights). The config has no model_type,
+        # and the repo ships only vocab.txt (uncased), so the BERT classes are named explicitly.
+        local = snapshot_download(name, revision=MODEL_REVISION, allow_patterns=["config.json", "vocab.txt",
+                                                                                 "pytorch_model.bin"])
+        self.tok = BertTokenizerFast.from_pretrained(local, do_lower_case=True)
+        self.model = BertForSequenceClassification.from_pretrained(local, use_safetensors=False).to(self.dev).eval()
+        if half and self.dev != "cpu":
+            self.model = self.model.half()
         lab = {v.lower(): int(k) for k, v in self.model.config.id2label.items()}
         self.pos, self.neg = lab["positive"], lab["negative"]
-        self.batch = batch
+        self.batch, self.max_length = batch, max_length
 
     def labels(self, sents: list[str]) -> np.ndarray:
-        out = []
+        """Labels in input order; sentences are batched by length to limit padding."""
+        order = np.argsort([len(s) for s in sents])
+        lab = np.empty(len(sents), int)
         with self.torch.no_grad():
             for i in range(0, len(sents), self.batch):
-                enc = self.tok(sents[i:i + self.batch], padding=True, truncation=True, max_length=256,
+                idx = order[i:i + self.batch]
+                enc = self.tok([sents[j] for j in idx], padding=True, truncation=True, max_length=self.max_length,
                                return_tensors="pt").to(self.dev)
-                out.append(self.model(**enc).logits.argmax(-1).cpu().numpy())
-        return np.concatenate(out) if out else np.array([], int)
+                lab[idx] = self.model(**enc).logits.argmax(-1).cpu().numpy()
+        return lab
 
     def tone(self, s: str) -> dict:
         ss = sentences(s)
-        lab = self.labels(ss)
+        lab = self.labels(ss) if ss else np.array([], int)
         n = len(lab)
         p, q = int((lab == self.pos).sum()), int((lab == self.neg).sum())
         return {"n_sent": n, "n_pos_sent": p, "n_neg_sent": q, "finbert_tone": (p - q) / n if n else np.nan}
@@ -181,3 +136,24 @@ class FinBert:
 def dictionary_tone(s: str, D: dict) -> dict:
     n, pc, nc, _, _ = tx.counts(s, D)
     return {"mdna_words": n, "lm_tone": (pc - nc) / n if n else np.nan}
+
+
+def score(sample: pd.DataFrame, mdna_dir: Path, out_csv: Path, model_name: str, D: dict) -> pd.DataFrame:
+    """FinBERT and dictionary tone of each chosen filing's MD&A; resumable (rows already in out_csv are kept)."""
+    done = pd.read_csv(out_csv, dtype={"acc": str}) if out_csv.exists() else pd.DataFrame(columns=["acc"])
+    todo = [a for a in sample.loc[sample["chosen"], "acc"] if a not in set(done["acc"])]
+    if todo:
+        fb = FinBert(model_name)
+        rows = []
+        for k, a in enumerate(todo):
+            p = mdna_dir / f"{a}.txt.gz"
+            if p.exists():
+                with gzip.open(p, "rt", encoding="utf-8") as fh:
+                    s = fh.read()
+                rows.append({"acc": a, **fb.tone(s), **dictionary_tone(s, D)})
+            if (k + 1) % 500 == 0 or k + 1 == len(todo):
+                done = pd.concat([done, pd.DataFrame(rows)], ignore_index=True)
+                done.to_csv(out_csv, index=False)
+                rows = []
+                log.info("FinBERT scored %d of %d", k + 1, len(todo))
+    return done

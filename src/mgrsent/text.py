@@ -130,31 +130,51 @@ def process_archive(zpath: Path, dict_path: Path, forms: set[str], first: str, l
 
 
 # ---------------------------------------------------------------- build and load the per-archive count files
-ARCHIVES = ["2001-2005", "2006-2010", "2011-2015", "2016-2020"]
-FIRST, LAST = "20020901", "20171231"     # 2003-2014 selection window with its 4-month lead-in; 2015-2017 validation
+ARCHIVES = ["1993-2000", "2001-2005", "2006-2010", "2011-2015", "2016-2020", "2021", "2022", "2023", "2024", "2025"]
+FIDELITY_ARCHIVES = ["2001-2005", "2006-2010", "2011-2015", "2016-2020"]   # 2002:09-2017:12 is all Phase 1 needs
+
+
+def _range(cfg: dict) -> tuple[str, str]:
+    return tuple(cfg["phase2"]["text_range"])
+
+
+def count_path(sraf: Path, years: str, cfg: dict) -> Path:
+    first, last = _range(cfg)
+    return sraf / "derived" / f"text_counts_{years}_{first}_{last}.csv.gz"
 
 
 def build(sraf: Path, years: str, cfg: dict, n_jobs: int = 8) -> Path | None:
     z = sraf / "cleaned" / f"10-X_C_{years}.zip"
-    out = sraf / "derived" / f"text_counts_{years}.csv.gz"
+    out = count_path(sraf, years, cfg)
     if out.exists():
         return out
     if not z.exists():
         log.warning("SRAF cleaned archive missing: %s", z)
         return None
     out.parent.mkdir(parents=True, exist_ok=True)
+    first, last = _range(cfg)
     df = process_archive(z, sraf / "Loughran-McDonald_MasterDictionary_1993-2025.csv", set(cfg["data"]["forms"]),
-                         FIRST, LAST, cfg["fidelity_variants"]["mdna_min_words"], n_jobs)
+                         first, last, cfg["fidelity_variants"]["mdna_min_words"], n_jobs)
     df.sort_values(["acc", "cik"]).to_csv(out, index=False, compression={"method": "gzip", "mtime": 0})   # deterministic bytes
     log.info("%s: %d filings -> %s", years, len(df), out.name)
     return out
 
 
-def load_counts(sraf: Path, cfg: dict) -> pd.DataFrame | None:
-    """All four archives' counts (built from the archives when missing), or None if any archive is unavailable:
-    the text variants need the whole 2002:09-2017:12 span."""
-    paths = [build(sraf, y, cfg) for y in ARCHIVES]
+def load_counts(sraf: Path, cfg: dict, archives: list[str] | None = None) -> pd.DataFrame | None:
+    """Counts of the given archives (built from the archives when missing), or None if any is unavailable."""
+    paths = [build(sraf, y, cfg) for y in (archives or ARCHIVES)]
     if any(p is None for p in paths):
-        log.warning("Text-count variants skipped: not all SRAF cleaned archives are available")
+        log.warning("Text counts incomplete: not all SRAF cleaned archives are available")
         return None
     return pd.concat([pd.read_csv(p, dtype={"acc": str}) for p in paths], ignore_index=True)
+
+
+def read_members(zpath: Path, accs: set[str]) -> dict[str, tuple[str, str]]:
+    """Raw Stage One text and form of the members whose accession number is in `accs` (first copy only)."""
+    out = {}
+    with zipfile.ZipFile(zpath) as z:
+        for nm in z.namelist():
+            m = FNAME.search(nm)
+            if m and m.group(4) in accs and m.group(4) not in out:
+                out[m.group(4)] = (z.read(nm).decode("utf-8", errors="ignore"), m.group(2))
+    return out

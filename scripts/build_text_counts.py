@@ -3,7 +3,8 @@
     python scripts/build_text_counts.py            # every archive present in data/raw/sraf/cleaned/
     python scripts/build_text_counts.py 2011-2015  # one archive
 
-Writes data/raw/sraf/derived/text_counts_<years>.csv.gz (out of git). run_all.py does the same on demand.
+Writes data/raw/sraf/derived/text_counts_<years>_<first>_<last>.csv.gz (out of git), date range from
+config phase2.text_range. run_all.py does the same on demand.
 """
 from __future__ import annotations
 
