@@ -145,7 +145,7 @@ def build(sraf: Path, years: str, cfg: dict, n_jobs: int = 8) -> Path | None:
     out.parent.mkdir(parents=True, exist_ok=True)
     df = process_archive(z, sraf / "Loughran-McDonald_MasterDictionary_1993-2025.csv", set(cfg["data"]["forms"]),
                          FIRST, LAST, cfg["fidelity_variants"]["mdna_min_words"], n_jobs)
-    df.sort_values("acc").to_csv(out, index=False)
+    df.sort_values(["acc", "cik"]).to_csv(out, index=False, compression={"method": "gzip", "mtime": 0})   # deterministic bytes
     log.info("%s: %d filings -> %s", years, len(df), out.name)
     return out
 

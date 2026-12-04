@@ -1,1 +1,9 @@
-{}
+{
+  "filings_sel": 328725,
+  "with_text": 328725,
+  "with_mdna": 290390,
+  "corr_whole_vs_sraf_words": 0.9999554577141285,
+  "median_ratio_whole_to_sraf_words": 1.0032998762546403,
+  "median_ratio_main_to_whole_words": 0.8877161238439888,
+  "corr_whole_tone_vs_sraf_tone": 0.9888343085535882
+}

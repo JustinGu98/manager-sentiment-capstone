@@ -1,16 +1,41 @@
 \begin{tabular}{llllrrrr}
 \toprule
-Text & Word lists & SB forms & Universe & Filings & Words 10-K / 10-Q & $\rho$ 2003--14 & $\rho$ 2015--17 \\
+Text & Word lists & SB forms & Universe & Filings & Dict.\ words 10-K / 10-Q & $\rho$ 2003 to 2014 & $\rho$ 2015 to 2017 \\
 \midrule
-SRAF summary$^{\ast}$ & Current & Yes & Operating & 315,281 & 37.7k / 15.9k & 0.552 & \ensuremath{-0.125} \\
+Main document$^{\ast}$ & Current & Yes & Operating & 315,281 & 27.7k / 11.3k & 0.597 & \ensuremath{-0.039} \\
+Main document & LM 2011 & Yes & Operating & 315,281 & 27.7k / 11.3k & 0.581 & 0.035 \\
+Main document & LM 2011 & Yes & FF48 ex fin./util. & 328,724 & 26.5k / 11.2k & 0.564 & 0.034 \\
+Main document & Current & Yes & FF48 ex fin./util. & 328,724 & 26.5k / 11.2k & 0.559 & \ensuremath{-0.038} \\
+SRAF summary & Current & Yes & Operating & 315,281 & 37.7k / 15.9k & 0.552 & \ensuremath{-0.125} \\
+MD\&A only & LM 2011 & No & Operating & 247,325 & 8.1k / 4.6k & 0.526 & \ensuremath{-0.085} \\
+MD\&A only & LM 2011 & No & FF48 ex fin./util. & 251,272 & 8.1k / 4.6k & 0.523 & \ensuremath{-0.087} \\
 SRAF summary$^{\dagger}$ & Current & Yes & FF48 ex fin./util. & 328,725 & 36.0k / 15.6k & 0.522 & \ensuremath{-0.129} \\
+Whole filing & Current & Yes & Operating & 315,281 & 37.8k / 16.0k & 0.522 & \ensuremath{-0.225} \\
+MD\&A only & LM 2011 & Yes & Operating & 283,633 & 8.1k / 4.4k & 0.515 & \ensuremath{-0.085} \\
+Main document & LM 2011 & No & Operating & 263,294 & 29.8k / 12.3k & 0.513 & 0.035 \\
+MD\&A only & LM 2011 & Yes & FF48 ex fin./util. & 290,390 & 8.0k / 4.3k & 0.506 & \ensuremath{-0.087} \\
+Main document & LM 2011 & No & FF48 ex fin./util. & 271,215 & 28.5k / 12.2k & 0.500 & 0.034 \\
+Main document & Current & No & Operating & 263,294 & 29.8k / 12.3k & 0.497 & \ensuremath{-0.039} \\
+MD\&A only & Current & No & Operating & 247,325 & 8.1k / 4.6k & 0.496 & \ensuremath{-0.156} \\
+MD\&A only & Current & No & FF48 ex fin./util. & 251,272 & 8.1k / 4.6k & 0.493 & \ensuremath{-0.156} \\
+Whole filing & Current & Yes & FF48 ex fin./util. & 328,725 & 36.1k / 15.7k & 0.491 & \ensuremath{-0.224} \\
 SRAF summary & Current & No & Operating & 263,294 & 40.8k / 17.4k & 0.475 & \ensuremath{-0.125} \\
+MD\&A only & Current & Yes & Operating & 283,633 & 8.1k / 4.4k & 0.474 & \ensuremath{-0.156} \\
+Main document & Current & No & FF48 ex fin./util. & 271,215 & 28.5k / 12.2k & 0.469 & \ensuremath{-0.038} \\
+Whole filing & LM 2011 & Yes & Operating & 315,281 & 37.8k / 16.0k & 0.466 & 0.072 \\
+MD\&A only & Current & Yes & FF48 ex fin./util. & 290,390 & 8.0k / 4.3k & 0.465 & \ensuremath{-0.156} \\
 SRAF summary & Current & No & FF48 ex fin./util. & 271,216 & 39.0k / 17.3k & 0.455 & \ensuremath{-0.129} \\
+Whole filing & LM 2011 & Yes & FF48 ex fin./util. & 328,725 & 36.1k / 15.7k & 0.454 & 0.053 \\
+Whole filing & Current & No & Operating & 263,294 & 41.0k / 17.4k & 0.431 & \ensuremath{-0.225} \\
+Whole filing & LM 2011 & No & Operating & 263,294 & 41.0k / 17.4k & 0.420 & 0.072 \\
+Whole filing & LM 2011 & No & FF48 ex fin./util. & 271,216 & 39.2k / 17.4k & 0.413 & 0.053 \\
+Whole filing & Current & No & FF48 ex fin./util. & 271,216 & 39.2k / 17.4k & 0.410 & \ensuremath{-0.224} \\
 \midrule
 \multicolumn{8}{l}{\textit{Diagnostics on the chosen variant (not selectable)}} \\
-\multicolumn{6}{l}{Centred moving average (uses month t+1)} & 0.482 & \ensuremath{-0.314} \\
-\multicolumn{6}{l}{(pos - neg) / (pos + neg)} & 0.431 & 0.335 \\
-\multicolumn{6}{l}{Weighted by dictionary words} & 0.487 & \ensuremath{-0.127} \\
-\multicolumn{6}{l}{Firm tone winsorised 1/99 within month} & 0.549 & \ensuremath{-0.158} \\
+\multicolumn{6}{l}{Centred moving average (uses month t+1)} & 0.507 & \ensuremath{-0.320} \\
+\multicolumn{6}{l}{(pos - neg) / (pos + neg)} & 0.625 & 0.112 \\
+\multicolumn{6}{l}{Weighted by dictionary words} & 0.544 & \ensuremath{-0.235} \\
+\multicolumn{6}{l}{Firm tone winsorised 1/99 within month} & 0.597 & \ensuremath{-0.043} \\
 \bottomrule
+\multicolumn{8}{l}{\footnotesize $^{\ast}$ Chosen (highest correlation over 2003 to 2014). $^{\dagger}$ Pre-registered index (Phase 1). Filings: 2003 to 2014, FF48 ex financials and utilities.} \\
 \end{tabular}

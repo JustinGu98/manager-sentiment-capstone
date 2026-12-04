@@ -66,7 +66,7 @@ def table_fidelity(res: dict, path: Path):
     O = lambda k: _get(oos, pred=k, window="paper")
     G = lambda k: _get(reg, pred=k)
     ours = ["fs"] + (["fs_sel"] if "fs_sel" in set(oos["pred"]) else [])
-    nc = 4 + len(ours)
+    nc = 5 + len(ours)                         # Statistic, Ref., paper MS, authors, paper FS + ours
     head2 = "Paper & Pre-reg." + (" & Chosen" if len(ours) == 2 else "")
     L = [r"\begin{tabular}{ll" + "r" * (nc - 2) + "}", r"\toprule",
          r" & & \multicolumn{2}{c}{Manager sentiment $S^{MS}$} & \multicolumn{" + str(1 + len(ours)) +
@@ -132,7 +132,10 @@ def table_fidelity_variants(fid: dict, path: Path):
     for _, r in T[~T["selectable"]].iterrows():
         L.append(f"\\multicolumn{{6}}{{l}}{{{r['variant'].replace('diagnostic: ', '').capitalize()}}} & "
                  f"{num(r['corr_sel'], 3)} & {num(r['corr_val'], 3)} \\\\")
-    L += [r"\bottomrule", r"\end{tabular}"]
+    L += [r"\bottomrule",
+          r"\multicolumn{8}{l}{\footnotesize $^{\ast}$ Chosen (highest correlation over 2003 to 2014). "
+          r"$^{\dagger}$ Pre-registered index (Phase 1). Filings: 2003 to 2014, FF48 ex financials and utilities.} \\",
+          r"\end{tabular}"]
     path.write_text("\n".join(L) + "\n")
 
 
@@ -230,7 +233,7 @@ def fig_indices(res: dict, jlmz: pd.Series, bw: pd.DataFrame, detr: pd.Series, p
     ax[0].axhline(0, color=GREY, lw=0.4)
     ax[0].set_ylabel("Standardised (2003 to 2017)")
     ax[0].set_title("A. Manager sentiment indices, paper window and update", loc="left", color=NAVY, fontsize=9)
-    ax[0].legend(loc="lower right", fontsize=7)
+    ax[0].legend(loc="lower center", fontsize=7)
     lv, sa = I["fs"].loc["1997-01":] * 100, I["fs_sa"].loc["1997-01":] * 100
     _shade(ax[1], bw["recess"].loc["1997-01":])
     ax[1].plot(lv.index.to_timestamp(), lv.values, color=GREY, lw=0.8, label="Unadjusted")

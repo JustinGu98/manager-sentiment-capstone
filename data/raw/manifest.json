@@ -116,6 +116,38 @@
     "sha256": "36412557c31310724feb065d2f0515b77ea3bbd74bb25f5d6d94dcaf31610da3",
     "url": "https://drive.usercontent.google.com/download?id=1BvlAoRE3Ls53c515s4Fv8scUFoyc14C8&export=download&confirm=t"
   },
+  "text_counts_2001_2005": {
+    "bytes": 4515705,
+    "downloaded": "2026-12-04",
+    "file": "sraf/derived/text_counts_2001-2005.csv.gz",
+    "note": "Derived word counts (not in git); rebuilt by run_all.py from the archive when missing; built before the gzip mtime was fixed, so a rebuild changes the checksum but not the CSV content",
+    "sha256": "e54dc1dff76eee177735581dbc3a45b90e7c84cbc7135b581a0374a089888aed",
+    "url": "derived: scripts/build_text_counts.py from the SRAF cleaned archive"
+  },
+  "text_counts_2006_2010": {
+    "bytes": 6671843,
+    "downloaded": "2026-12-04",
+    "file": "sraf/derived/text_counts_2006-2010.csv.gz",
+    "note": "Derived word counts (not in git); rebuilt by run_all.py from the archive when missing; built before the gzip mtime was fixed, so a rebuild changes the checksum but not the CSV content",
+    "sha256": "41b87cde038cea4efb9f1c7b63cb17bc5dbffe858bc979ad8d87d947a8cb1b2c",
+    "url": "derived: scripts/build_text_counts.py from the SRAF cleaned archive"
+  },
+  "text_counts_2011_2015": {
+    "bytes": 5541006,
+    "downloaded": "2026-12-04",
+    "file": "sraf/derived/text_counts_2011-2015.csv.gz",
+    "note": "Derived word counts (not in git); rebuilt by run_all.py from the archive when missing; built before the gzip mtime was fixed, so a rebuild changes the checksum but not the CSV content",
+    "sha256": "131b6b705477760ec334601307711cd540f2719d07bffff7d1dd4046b86d77d3",
+    "url": "derived: scripts/build_text_counts.py from the SRAF cleaned archive"
+  },
+  "text_counts_2016_2020": {
+    "bytes": 1937215,
+    "downloaded": "2026-12-04",
+    "file": "sraf/derived/text_counts_2016-2020.csv.gz",
+    "note": "Derived word counts (not in git); rebuilt by run_all.py from the archive when missing; built before the gzip mtime was fixed, so a rebuild changes the checksum but not the CSV content",
+    "sha256": "e52d92a87d69d3b0cd861fcdd33cb621a64c7052ba7abfddc2e9051f7fba35e4",
+    "url": "derived: scripts/build_text_counts.py from the SRAF cleaned archive"
+  },
   "umd": {
     "bytes": 5603,
     "downloaded": "2026-12-04",

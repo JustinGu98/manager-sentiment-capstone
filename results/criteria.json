@@ -10,6 +10,15 @@
     "n": 96,
     "index": "fs (pre-registered)"
   },
-  "fidelity_rerun_post_hoc": null,
-  "fidelity_variant_selected": "sraf_summary|current|with_sb|operating"
+  "fidelity_rerun_post_hoc": {
+    "criterion": "fidelity rerun with the variant chosen by correlation with the authors' index (post hoc, run once)",
+    "r2os": 0.019875873710804015,
+    "cw": 1.2244442646453662,
+    "cw_p": 0.11039233982480012,
+    "threshold_p": 0.1,
+    "met": false,
+    "window": "2007-01 to 2014-12",
+    "n": 96
+  },
+  "fidelity_variant_selected": "main|current|with_sb|operating"
 }
