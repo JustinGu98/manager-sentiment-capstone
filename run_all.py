@@ -1,0 +1,204 @@
+"""Reproduce every table, figure and number in the manuscript.
+
+    python run_all.py              # downloads missing raw data on the first run, then reads data/raw/
+    python run_all.py --refresh    # re-download all raw data (results may change if sources were revised)
+
+Phase 1: faithful replication over the paper's window (authors' published index, then our filings-only index).
+No API keys and no FactSet are needed for these steps.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import platform
+import sys
+import time
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import yaml
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from mgrsent import data, index as ix, paper as P, replication as rep, report as rp  # noqa: E402
+
+log = logging.getLogger("mgrsent")
+PRED = {"ms": "Auth", "fs": "Fs", "fsp": "Fsp", "fsn": "Fsn", "bw": "Bw", "hjtz": "Hjtz", "fs_noSB": "FsNoSB",
+        "fs_10k": "FsTenK", "fs_all48": "FsAll", "fs_words": "FsWords"}
+HW = {1: "One", 3: "Three", 6: "Six", 9: "Nine", 12: "Twelve", 24: "TwentyFour", 36: "ThirtySix"}
+
+
+def pct(x, d=2):
+    return rp.num(x, d, pct=True)
+
+
+def deviations(res: dict, cfg: dict) -> list[tuple[str, str, str]]:
+    c = res["counts"]
+    ins, oos = res["insample"], res["oos"]
+    u1 = rp._get(ins, pred="ms", window="update", h=1)
+    uo = rp._get(oos, pred="ms", window="update", h=1)
+    cr = res["corr"]["paper"]
+    return [
+        ("Index vintage", "JFE index 2003 to 2014: equal-weighted $S^{MS}=0.5S^{CC}+0.5S^{FS}$ (Eq.~1); not published.",
+         "The authors' published index is their 2019 update (2003 to 2017, more conference calls, regression-based "
+         "weights). Our code reproduces the update note with it: $h=1$ slope "
+         f"{rp.num(u1['beta'])} (note: {rp.num(P.UPDATE_RC[1][2])}), $R^2$ {pct(u1['r2'])}\\% "
+         f"({rp.num(P.UPDATE_RC[1][4])}\\%), $R^2_{{OS}}$ {pct(uo['r2os'])}\\% ({rp.num(P.UPDATE_OOS[1][0])}\\%). "
+         "It is the exact fidelity benchmark (approved decision 8)."),
+        ("Conference calls", "Factiva FD Wire, 113,570 calls, 5,859 firms; $S^{CC}$ is half of $S^{MS}$.",
+         "None (approved: no FactSet). Our index is the filings-only analogue of $S^{FS}$ (Table 4A)."),
+        ("Text and dictionary", "Own parse of full 10-K/10-Q text (Li 2008, 2010), Loughran and McDonald (2011) lists, "
+         "tone $=(\\text{pos}-\\text{neg})/\\text{words}$.",
+         "SRAF 10X Summaries (Stage One parse of the full filing) with the current LM lists (Master Dictionary "
+         "1993 to 2025); the denominator counts dictionary words. Same formula, no negation adjustment."),
+        ("Firm universe", f"Compustat firms with positive total assets, excluding financials and utilities: 264,335 "
+         "filings, 10,414 firms (2003 to 2014).",
+         f"All EDGAR filers, excluding FF48 industries 31 and 44 to 47 by header SIC: {c['n_filings']:,} filings from "
+         f"{c['n_ciks']:,} registrants ({c['n_filings_noSB']:,} and {c['n_ciks_noSB']:,} without SB forms). "
+         "No Compustat filter; originals only; co-registrant duplicates dropped."),
+        ("Form types", "10-K and 10-Q (small-business forms not mentioned).",
+         "10-K, 10-K405, 10-KT and 10-Q, plus 10-KSB and 10-QSB (approved decision 4)."),
+        ("Aggregation", "Monthly mean tone, 4-month moving average weighted by filing counts; standardised.",
+         "Same, trailing window $t-3$ to $t$ (the paper does not say trailing or centred). Out of sample, slopes are "
+         "re-estimated each month; a univariate forecast is unaffected by recursive standardisation."),
+        ("Returns and predictors", "S\\&P 500 incl.\\ dividends minus T-bill (Goyal website, 2015 vintage).",
+         "Same definition from the 2025 Goyal vintage. Our mean excess return over the window is "
+         f"{rp.num(rp._get(ins, pred='fs', window='paper', h=1)['alpha'])}\\% (paper: {rp.num(P.TABLE2[1][0])}\\%)."),
+        ("Benchmarks", "$S^{BW}$ and $S^{HJTZ}$ to 2014 from Guofu Zhou's website.",
+         "Current vintages (BW March 2026, HJTZ to 2023), re-estimated on longer samples: their correlation is "
+         f"{rp.num(cr.loc['bw', 'hjtz'])} (paper: {rp.num(P.TABLE1[('bw', 'hjtz')])}). No MCS, CBC or FEARS (approved scope)."),
+        ("Inference", "Newey-West $t$ (lags not stated); wild-bootstrap $p$-values (untabulated).",
+         f"Newey-West lags $=h$; wild bootstrap of Huang et al.\\ (2015), {cfg['replication']['wild_bootstrap_reps']:,} draws; "
+         "$h$-month returns are sums of monthly excess returns inside the window; Clark-West with ordinary "
+         "standard errors for $h=1$ and Newey-West ($h$ lags) for $h>1$."),
+        ("Market timing", "$\\gamma=5$, weight in $[0,1.5]$, 60-month variance, 50 bp costs (application not stated); "
+         "market Sharpe $-0.02$.",
+         "Same; costs per unit of change in the equity weight after drift. The paper's market Sharpe ratio of "
+         f"$-0.02$ matches our historical-mean strategy ({rp.num(rp._get(oos, pred='fs', window='paper')['sharpe_bench_0'])}); "
+         f"buy and hold has {rp.num(res['market_sharpe'])}."),
+    ]
+
+
+def macros_phase1(M: rp.Macros, res: dict, cfg: dict):
+    ins, oos, reg = res["insample"], res["oos"], res["regimes"]
+    for k, n in PRED.items():
+        i = rp._get(ins, pred=k, window="paper", h=1)
+        o = rp._get(oos, pred=k, window="paper")
+        M.add(f"{n}IsBeta", rp.num(i["beta"]))
+        M.add(f"{n}IsT", rp.num(i["t_beta"]))
+        M.add(f"{n}IsRsq", pct(i["r2"]))
+        M.add(f"{n}OosRsq", pct(o["r2os"]))
+        M.add(f"{n}Cw", rp.num(o["cw"]))
+        M.add(f"{n}CwP", rp.num(o["cw_p"], 3))
+        M.add(f"{n}CerGain", rp.num(o["cer_0"]))
+        M.add(f"{n}CerGainFifty", rp.num(o["cer_50"]))
+        M.add(f"{n}CerGainTen", rp.num(o["cer_10"]))
+        M.add(f"{n}Sharpe", rp.num(o["sharpe_0"]))
+        M.add(f"{n}SharpeFifty", rp.num(o["sharpe_50"]))
+        if k in ("ms", "fs"):
+            M.add(f"{n}IsBootP", rp.num(i["p_boot"], 3))
+            M.add(f"{n}IsAlpha", rp.num(i["alpha"]))
+            M.add(f"{n}OosRsqRec", pct(o["r2os_rec"], 1))
+            M.add(f"{n}OosRsqExp", pct(o["r2os_exp"]))
+            g = rp._get(reg, pred=k)
+            for rg in ("rec", "exp", "high", "low"):
+                M.add(f"{n}IsRsq{rg.capitalize()}", pct(g[rg]))
+            for h, hw in HW.items():
+                if h == 1:
+                    continue
+                ih = rp._get(ins, pred=k, window="paper", h=h)
+                M.add(f"{n}IsBeta{hw}", rp.num(ih["beta"]))
+                M.add(f"{n}IsT{hw}", rp.num(ih["t_beta"]))
+                M.add(f"{n}IsRsq{hw}", pct(ih["r2"], 1))
+            for h in (1, 3, 6, 12):
+                iu = rp._get(ins, pred=k, window="update", h=h)
+                ou = rp._get(oos, pred=k, window="update", h=h)
+                M.add(f"{n}UpdBeta{HW[h]}", rp.num(iu["beta"]))
+                M.add(f"{n}UpdT{HW[h]}", rp.num(iu["t_beta"]))
+                M.add(f"{n}UpdRsq{HW[h]}", pct(iu["r2"]))
+                M.add(f"{n}UpdOosRsq{HW[h]}", pct(ou["r2os"]))
+                M.add(f"{n}UpdCw{HW[h]}", rp.num(ou["cw"]))
+    # paper numbers used in the text
+    M.add("PaperIsBeta", rp.num(P.TABLE2[1][2]))
+    M.add("PaperIsT", rp.num(P.TABLE2[1][3]))
+    M.add("PaperIsRsq", rp.num(P.TABLE2[1][4]))
+    M.add("PaperFsIsBeta", rp.num(P.TABLE4A["fs"][0]))
+    M.add("PaperFsIsT", rp.num(P.TABLE4A["fs"][1]))
+    M.add("PaperFsIsRsq", rp.num(P.TABLE4A["fs"][2]))
+    M.add("PaperOosRsq", rp.num(P.TABLE9["ms"][0]))
+    M.add("PaperCw", rp.num(P.TABLE9["ms"][1]))
+    M.add("PaperCerGain", rp.num(P.TABLE10["ms"][0]))
+    M.add("PaperSharpe", rp.num(P.TABLE10["ms"][1]))
+    M.add("UpdNoteBeta", rp.num(P.UPDATE_RC[1][2]))
+    M.add("UpdNoteRsq", rp.num(P.UPDATE_RC[1][4]))
+    M.add("UpdNoteEwRsq", rp.num(P.UPDATE_EW[1][4]))
+    M.add("UpdNoteOosRsq", rp.num(P.UPDATE_OOS[1][0]))
+    M.add("UpdNoteCw", rp.num(P.UPDATE_OOS[1][1]))
+    c, cr = res["counts"], res["corr"]
+    M.add("NFilings", f"{c['n_filings']:,}".replace(",", "{,}"))
+    M.add("NRegistrants", f"{c['n_ciks']:,}".replace(",", "{,}"))
+    M.add("CorrAuthFs", rp.num(cr["paper"].loc["ms", "fs"]))
+    M.add("CorrAuthFsUpd", rp.num(cr["update"].loc["ms", "fs"]))
+    M.add("CorrAuthBw", rp.num(cr["paper"].loc["ms", "bw"]))
+    M.add("MarketSharpeBH", rp.num(res["market_sharpe"]))
+    M.add("BenchSharpe", rp.num(rp._get(oos, pred="fs", window="paper")["sharpe_bench_0"]))
+    cc = res["criterion_c"]
+    M.add("FidelityMet", "met" if cc["met"] else "not met")
+    M.add("FidelityAlpha", rp.num(cc["threshold_p"]))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--refresh", action="store_true")
+    args = ap.parse_args()
+    out = ROOT / "results"
+    for d in (out, out / "tables", out / "figures", out / "cache"):
+        d.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+                        handlers=[logging.FileHandler(out / "run.log", mode="w"), logging.StreamHandler()])
+    t0 = time.time()
+    cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
+    raw = ROOT / "data" / "raw"
+    log.info("Python %s, pandas %s, numpy %s", platform.python_version(), pd.__version__, np.__version__)
+    status = data.download_all(raw, refresh=args.refresh)
+    bad = [k for k, ok in status.items() if not ok]
+    if bad:
+        log.warning("Raw files differ from manifest checksums: %s", bad)
+
+    filings = data.load_filings(raw, cfg["data"]["forms"], out / "cache")
+    gw, bw, pls, jlmz = data.load_goyal(raw), data.load_bw(raw), data.load_pls(raw), data.load_jlmz(raw)
+    log.info("Filings: %d (forms %s)", len(filings), ",".join(cfg["data"]["forms"]))
+
+    # ------------------------------------------------ Phase 1
+    res = rep.run(filings, gw, bw, pls, jlmz, cfg)
+    res["insample"].to_csv(out / "phase1_insample.csv", index=False)
+    res["oos"].to_csv(out / "phase1_oos.csv", index=False)
+    res["regimes"].to_csv(out / "phase1_regimes.csv", index=False)
+    pd.concat(res["corr"], names=["window", "pred"]).to_csv(out / "phase1_correlations.csv")
+    res["indices"].to_csv(out / "market_indices_monthly.csv", index_label="month")
+    pd.concat({k: v for k, v in res["forecasts"].items()}, names=["pred", "t"]).to_csv(out / "phase1_forecasts.csv")
+    (out / "criteria.json").write_text(json.dumps({"fidelity": res["criterion_c"]}, indent=2) + "\n")
+    (out / "phase1_counts.json").write_text(json.dumps(res["counts"], indent=2) + "\n")
+    rp.table_fidelity(res, out / "tables" / "fidelity.tex")
+    rp.table_fidelity_update(res, out / "tables" / "fidelity_update.tex")
+    rp.table_fidelity_other(res, out / "tables" / "fidelity_other.tex")
+    rp.table_deviations(deviations(res, cfg), out / "tables" / "deviations.tex")
+    detr = ix.detrend(res["indices"]["fs"].loc["1997-01":], cfg["index"]["detrend_months"],
+                      cfg["index"]["detrend_min_sd_obs"])
+    rp.fig_indices(res, jlmz, bw, detr, out / "figures" / "fig_indices.pdf")
+
+    M = rp.Macros()
+    macros_phase1(M, res, cfg)
+    M.write(out / "numbers.tex")
+    log.info("Fidelity criterion (c): %s", res["criterion_c"])
+    log.info("Done in %.1f s", time.time() - t0)
+
+
+if __name__ == "__main__":
+    main()

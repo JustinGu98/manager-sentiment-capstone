@@ -1,0 +1,4 @@
+2026-12-04 15:55:45,882 INFO mgrsent: Python 3.11.16, pandas 3.1.2, numpy 2.4.6
+2026-12-04 15:55:46,284 INFO mgrsent: Filings: 1090606 (forms 10-K,10-K405,10-KT,10KT405,10-Q,10-QT,10KSB,10KSB40,10QSB)
+2026-12-04 15:55:51,235 INFO mgrsent: Fidelity criterion (c): {'criterion': 'fidelity', 'r2os': 0.00853053447022567, 'cw': 0.7231874390854633, 'cw_p': 0.23478236740801073, 'threshold_p': 0.1, 'met': False, 'window': '2007-01 to 2014-12', 'n': 96}
+2026-12-04 15:55:51,235 INFO mgrsent: Done in 5.4 s

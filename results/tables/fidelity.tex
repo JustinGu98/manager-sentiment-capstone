@@ -1,0 +1,30 @@
+\begin{tabular}{llrrrr}
+\toprule
+ & & \multicolumn{2}{c}{Manager sentiment $S^{MS}$} & \multicolumn{2}{c}{Filings only $S^{FS}$} \\ \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Statistic & Paper ref. & Paper & Authors' index & Paper & Ours \\
+\midrule
+\multicolumn{6}{l}{\textit{A. In sample, 2003:01 to 2014:12, monthly excess S\&P 500 return}} \\
+$\alpha$ (\%), $h=1$ & T2 & 0.76 & 0.76 & & 0.76 \\
+$\beta$ (NW $t$), $h=1$ & T2, T4A & \ensuremath{-1.26} (\ensuremath{-3.57}) & \ensuremath{-1.00} (\ensuremath{-3.26}) & \ensuremath{-1.15} (\ensuremath{-3.25}) & \ensuremath{-0.50} (\ensuremath{-1.70}) \\
+$R^2$ (\%), $h=1$ & T2, T4A & 9.75 & 6.21 & 8.10 & 1.55 \\
+Wild-bootstrap $p$ ($\beta<0$), $h=1$ & T2 & $<$0.01 & 0.001 & & 0.046 \\
+$\beta$ (NW $t$), $R^2$ (\%), $h=3$ & T2 & \ensuremath{-3.85} (\ensuremath{-4.11}), 24.9 & \ensuremath{-2.72} (\ensuremath{-3.24}), 12.4 & & \ensuremath{-2.11} (\ensuremath{-2.56}), 7.5 \\
+$\beta$ (NW $t$), $R^2$ (\%), $h=6$ & T2 & \ensuremath{-6.03} (\ensuremath{-3.21}), 25.8 & \ensuremath{-4.27} (\ensuremath{-2.57}), 12.3 & & \ensuremath{-3.23} (\ensuremath{-1.67}), 7.2 \\
+$\beta$ (NW $t$), $R^2$ (\%), $h=9$ & T2 & \ensuremath{-7.73} (\ensuremath{-2.97}), 27.1 & \ensuremath{-5.58} (\ensuremath{-2.50}), 13.8 & & \ensuremath{-3.76} (\ensuremath{-1.40}), 6.4 \\
+$\beta$ (NW $t$), $R^2$ (\%), $h=12$ & T2 & \ensuremath{-8.58} (\ensuremath{-2.54}), 25.4 & \ensuremath{-5.89} (\ensuremath{-2.19}), 11.9 & & \ensuremath{-3.71} (\ensuremath{-1.40}), 4.8 \\
+$\beta$ (NW $t$), $R^2$ (\%), $h=24$ & T2 & \ensuremath{-11.64} (\ensuremath{-2.11}), 20.4 & \ensuremath{-6.68} (\ensuremath{-1.57}), 7.9 & & \ensuremath{-2.19} (\ensuremath{-0.60}), 0.9 \\
+$\beta$ (NW $t$), $R^2$ (\%), $h=36$ & T2 & \ensuremath{-12.43} (\ensuremath{-2.50}), 16.2 & \ensuremath{-6.92} (\ensuremath{-2.28}), 6.8 & & \ensuremath{-1.22} (\ensuremath{-0.30}), 0.2 \\
+$R^2$ (\%), recession & T4B & 20.40 & 12.11 & & 4.31 \\
+$R^2$ (\%), expansion & T4B & 0.75 & 1.66 & & \ensuremath{-0.58} \\
+$R^2$ (\%), high sentiment & T4B & 12.90 & 7.03 & & 2.22 \\
+$R^2$ (\%), low sentiment & T4B & 6.93 & 5.15 & & 0.24 \\
+\midrule
+\multicolumn{6}{l}{\textit{B. Out of sample, 2007:01 to 2014:12 (recursive, initial window 2003:01 to 2006:12)}} \\
+$R^2_{OS}$ (\%) & T9 & 8.38 & 4.68 & & 0.85 \\
+MSFE-adj (one-sided $p$) & T9 & 2.55 & 2.23 (0.013) & & 0.72 (0.235) \\
+$R^2_{OS}$ (\%), recession / expansion & T9 & 18.8 / \ensuremath{-1.20} & 9.9 / \ensuremath{-0.15} & & 4.9 / \ensuremath{-2.90} \\
+CER gain (\% p.a.), 0 / 50 bp & T10 & 7.92 / 7.86 & 8.63 / 7.99 & & 4.14 / 3.85 \\
+Sharpe ratio (monthly), 0 / 50 bp & T10 & 0.17 / 0.17 & 0.18 / 0.16 & & 0.03 / 0.00 \\
+Sharpe, historical-mean strategy & p.\ 141 & \ensuremath{-0.02} & \multicolumn{3}{c}{\ensuremath{-0.03} (buy and hold: 0.13)} \\
+\bottomrule
+\end{tabular}

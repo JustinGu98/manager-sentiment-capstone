@@ -12,7 +12,7 @@ paper's dictionary approach?**
 | Phase | Content | Status |
 |---|---|---|
 | 0 | Paper design, data feasibility, power, criteria (`docs/phase0_paper_and_data.md`) | Done, approved 2026-12-04 |
-| 1 | Faithful replication over 2003-2014, fidelity and deviations tables | Not started |
+| 1 | Faithful replication over 2003-2014: authors' published index first, then our filings-only index; fidelity and deviations tables (`results/tables/`) | Done, awaiting review. Fidelity criterion (c) not met (`results/criteria.json`) |
 | 2 | Long sample (1997-2025), 48-industry panel, ML forecast combinations, FinBERT tone index | Not started |
 | 3 | Market timing, industry rotation, subperiods, robustness | Not started |
 | 4 | Manuscript | Not started |
@@ -31,11 +31,21 @@ paper's dictionary approach?**
 Every file is listed in `data/raw/manifest.json` with URL, download date, size and SHA-256.
 A fresh clone downloads the SRAF file again and checks it against the manifest.
 
-## Reproduce (from Phase 1 on)
+## Reproduce
 
 ```bash
 conda activate storm               # or: pip install -r requirements.txt
 python -m pytest -q tests          # look-ahead tests
-python run_all.py                  # writes results/ (CSVs, tables/*.tex, figures/*.pdf, numbers.tex)
+python run_all.py                  # writes results/ (CSVs, tables/*.tex, figures/*.pdf, numbers.tex); ~10 s after the first download
 cd manuscript && latexmk -pdf main.tex
 ```
+
+The EDGAR step of the language-model extension (Phase 2) reads the SEC User-Agent from a gitignored `.env` file
+(`SEC_USER_AGENT="Name contact-email"`); no other step needs it.
+
+## Look-ahead controls
+
+* A filing dated in month t enters the index value for month t, used only for returns from month t+1 onwards.
+* Out-of-sample slopes, historical means, standardisation, detrending and timing weights at t use data through t.
+* `tests/test_lookahead.py` shocks all filings, returns and predictors dated after T and checks that no index value,
+  forecast or portfolio weight dated T or earlier changes.

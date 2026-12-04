@@ -1,0 +1,26 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{In sample: $\beta$ (NW $t$)} & \multicolumn{2}{c}{$R^2$ (\%)} & \multicolumn{2}{c}{$R^2_{OS}$ (\%), MSFE-adj} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Predictor & Paper & Ours & Paper & Ours & Paper & Ours \\
+\midrule
+\multicolumn{7}{l}{\textit{A. Components and benchmarks reported in the paper (T4A, T6, T9)}} \\
+$S^{FS}$, main (10-K/10-Q incl.\ SB forms) & \ensuremath{-1.15} (\ensuremath{-3.25}) & \ensuremath{-0.50} (\ensuremath{-1.70}) & 8.10 & 1.55 &  & 0.85, 0.72 \\
+$S^{FSP}$, positive words only & \ensuremath{-0.61} (\ensuremath{-1.90}) & \ensuremath{-0.06} (\ensuremath{-0.18}) & 2.28 & 0.02 &  & \ensuremath{-3.82}, \ensuremath{-0.32} \\
+$S^{FSN}$, negative words only & \ensuremath{-0.93} (\ensuremath{-2.57}) & \ensuremath{-0.51} (\ensuremath{-1.72}) & 5.42 & 1.61 &  & 1.16, 1.00 \\
+$S^{BW}$, Baker and Wurgler (2026 vintage) & \ensuremath{-0.91} (\ensuremath{-2.96}) & \ensuremath{-0.56} (\ensuremath{-1.73}) & 5.11 & 1.97 & 4.54, 2.56 & 0.60, 0.87 \\
+$S^{HJTZ}$, aligned sentiment (2023 vintage) & \ensuremath{-1.17} (\ensuremath{-2.24}) & \ensuremath{-0.13} (\ensuremath{-0.26}) & 8.45 & 0.11 & 3.14, 1.66 & \ensuremath{-6.77}, 0.51 \\
+\multicolumn{7}{l}{\textit{B. Sensitivity of our filings index (post hoc, not pre-registered)}} \\
+$S^{FS}$ without 10-KSB/10-QSB & & \ensuremath{-0.33} (\ensuremath{-1.19}) & & 0.67 & & \ensuremath{-0.25}, 0.17 \\
+$S^{FS}$, 10-K only & & \ensuremath{-0.74} (\ensuremath{-2.56}) & & 3.38 & & 2.35, 1.91 \\
+$S^{FS}$ incl.\ financials and utilities & & \ensuremath{-0.73} (\ensuremath{-2.07}) & & 3.29 & & 3.13, 2.76 \\
+$S^{FS}$, weighted by words & & \ensuremath{-0.44} (\ensuremath{-1.54}) & & 1.18 & & 0.52, 0.61 \\
+\midrule
+\multicolumn{7}{l}{\textit{C. Correlations, 2003:01 to 2014:12 (paper T1)}} \\
+Manager sentiment, filings index (authors' index vs ours) & & & 0.79 & 0.52 & & \\
+Manager sentiment, $S^{BW}$ & & & 0.53 & 0.50 & & \\
+Manager sentiment, $S^{HJTZ}$ & & & 0.10 & \ensuremath{-0.01} & & \\
+Filings index, $S^{BW}$ & & & 0.61 & 0.30 & & \\
+Filings index, $S^{HJTZ}$ & & & 0.24 & 0.22 & & \\
+$S^{BW}$, $S^{HJTZ}$ & & & 0.22 & \ensuremath{-0.41} & & \\
+\bottomrule
+\end{tabular}
