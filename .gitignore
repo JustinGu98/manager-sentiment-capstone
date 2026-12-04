@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.pyc
+results/cache/
+manuscript/*.aux
+manuscript/*.bbl
+manuscript/*.blg
+manuscript/*.log
+manuscript/*.out
+manuscript/*.fls
+manuscript/*.fdb_latexmk
+.DS_Store
+.pytest_cache/
+results_old/
+.env
+.env.*
+# third-party raw data with redistribution limits (checksums in data/raw/manifest.json)
+data/raw/sraf/
+data/raw/edgar/
+data/raw/factset/

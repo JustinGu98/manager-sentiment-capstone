@@ -1,0 +1,42 @@
+# Instructions for Claude Code
+
+Project: "Manager Sentiment and Stock Returns", Type B capstone (replication plus extension), AI for Finance
+(IE MiF, Prof. Josep Gisbert). Paper replicated: Jiang, Lee, Martin and Zhou (2019), "Manager sentiment and stock
+returns", Journal of Financial Economics 132(1), 126-149 (approved list #40).
+Read README.md and docs/phase0_paper_and_data.md first.
+
+Conventions follow ~/Desktop/storm-capstone and ~/Desktop/climate-hedge-capstone (config.yaml, src/ package,
+run_all.py, tests/, numbers.tex with letters-only macro names, LaTeX manuscript with helvet, navy colours, natbib).
+Never modify those repos. Environment: the existing conda env `storm`; add new packages to requirements.txt.
+
+## Workflow and approvals
+* Phases: 0 paper and data, 1 faithful replication, 2 extensions, 3 economic value and robustness, 4 manuscript.
+  Stop after Phases 0, 1 and 3 and report to Justin before going on.
+* Ask Justin before changing the research design, the success criteria or config.yaml.
+* The pre-registered success criteria in config.yaml are committed to git before any out-of-sample run and are
+  never changed after seeing results. Anything not pre-registered is labelled post hoc or exploratory.
+* Do not push to GitHub until Justin says so. Git email is the GitHub noreply address (repo-local config).
+* Never send Justin's email or other personal details to an external service (including the SEC User-Agent)
+  without his explicit approval. Secrets live only in a gitignored `.env`.
+
+## No look-ahead
+* A filing dated in month t enters the index value S_t, used only to forecast returns of month t+1 onwards.
+* Every estimate used at month t (standardisation, detrending, slopes, hyperparameters, CV, weights, variance
+  forecasts) uses data through t only. Tuning: forward-chaining CV inside the training window only.
+* BW and HJTZ indices use full-sample estimation: benchmarks only, never ML features.
+* Unit tests shock all data after a date T and check that nothing dated T or earlier changes.
+
+## Data and reproducibility
+* `run_all.py` reproduces every table, figure and `results/numbers.tex` from cached raw data in `data/raw/`.
+* Every raw file is in `data/raw/manifest.json` (URL, date, bytes, SHA-256). SRAF summaries, EDGAR text, LM
+  dictionary and any FactSet data stay out of git (`data/raw/sraf/`, `data/raw/edgar/`, `data/raw/factset/`).
+* Main results must not depend on FactSet. EDGAR access: declared User-Agent, at most 5 requests per second.
+
+## Writing rules for the manuscript
+* 2,000 to 3,000 words in the body (target 2,800, counted on the rendered PDF), abstract under 250 words.
+  Sections: Abstract, Introduction and Business Problem, Data and Methodology, Empirical Results, Conclusion and
+  Implementation Risks, Use of Generative AI (Justin's exact wording). Fidelity and deviations tables in the main
+  text; annex at most 6 tables, all cited; 4 to 5 figures.
+* Every number comes from `results/numbers.tex` or a generated table; never typed by hand.
+* Interpretation only from result files. Report weak or negative results plainly.
+* Cite only verified references. No em dashes or en dashes in the prose.

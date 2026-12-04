@@ -1,0 +1,41 @@
+# Manager Sentiment and Stock Returns: replication, long sample, industry panel and language models
+
+Type B capstone, AI for Finance (Prof. Josep Gisbert), Master in Finance, IE Business School.
+
+**Does manager sentiment, measured from the textual tone of corporate filings, predict stock returns out of sample,
+at the market level and across the 48 Fama-French industries, over a sample more than twice as long as that of
+Jiang, Lee, Martin and Zhou (2019, JFE 132(1)), and do language models measure manager tone better than the
+paper's dictionary approach?**
+
+## Plan and status
+
+| Phase | Content | Status |
+|---|---|---|
+| 0 | Paper design, data feasibility, power, proposed criteria (`docs/phase0_paper_and_data.md`) | Done, awaiting approval |
+| 1 | Faithful replication over 2003-2014, fidelity and deviations tables | Not started |
+| 2 | Long sample (1997-2025), 48-industry panel, ML forecast combinations, FinBERT tone index | Not started |
+| 3 | Market timing, industry rotation, subperiods, robustness | Not started |
+| 4 | Manuscript | Not started |
+
+## Data
+
+| Source | Use | In git |
+|---|---|---|
+| SRAF Loughran-McDonald 10X Summaries 1993-2025 (Notre Dame) | Firm tone of 10-K/10-Q filings | **No** (`data/raw/sraf/`, academic non-commercial terms, 197 MB) |
+| Ken French: 48 industries (VW), FF3, FF5, momentum, SIC definitions | Returns and factors | Yes |
+| Goyal and Welch predictors (2025 update) | Market return (S&P 500) and 14 predictors | Yes |
+| Baker and Wurgler sentiment; Huang, Jiang, Tu and Zhou aligned sentiment | Benchmarks | Yes |
+| Authors' manager sentiment index 2003-2017 and update note (Guofu Zhou's site) | Fidelity benchmark | Yes |
+| SEC EDGAR MD&A sample (planned) | Language-model tone | **No** (`data/raw/edgar/`) |
+
+Every file is listed in `data/raw/manifest.json` with URL, download date, size and SHA-256.
+A fresh clone downloads the SRAF file again and checks it against the manifest.
+
+## Reproduce (from Phase 1 on)
+
+```bash
+conda activate storm               # or: pip install -r requirements.txt
+python -m pytest -q tests          # look-ahead tests
+python run_all.py                  # writes results/ (CSVs, tables/*.tex, figures/*.pdf, numbers.tex)
+cd manuscript && latexmk -pdf main.tex
+```

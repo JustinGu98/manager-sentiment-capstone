@@ -1,0 +1,111 @@
+# Manager Sentiment and Stock Returns: configuration.
+# Every number in the manuscript is produced from these settings.
+# STATUS: PROPOSED in Phase 0 (2026-12-04), NOT YET APPROVED. Items marked DECISION need Justin's approval.
+# Once approved, the success_criteria block is committed before any out-of-sample run and never changed.
+seed: 42
+
+# ---------------------------------------------------------------- pre-registered success criteria
+success_criteria:
+  primary_statistical: >                 # DECISION 1
+    Industry panel, OOS 2005:01-2026:01, 48 Fama-French industries, each industry's manager sentiment
+    (z, see predictor) predicting its own next-month value-weighted excess return. Forecast = industry
+    expanding historical mean + pooled within-industry OLS slope (data through t) x z. Met only if all three
+    hold: (1) pooled out-of-sample R2 > 0 against the industry historical means; (2) panel Clark-West test
+    (monthly cross-sectional mean of the CW loss differential, Newey-West t with nw_lags) one-sided p < alpha_primary;
+    (3) the pooled full-sample predictive slope is negative.
+  economic: >                            # DECISION 1 and 6
+    Industry rotation, OOS 2005:01-2026:01: each month long the bottom quintile and short the top quintile of
+    industries ranked on z, equal weights within legs, monthly rebalancing, cost_main_bp per unit of turnover.
+    Met if net Sharpe > 0 and net alpha against FF5 + momentum > 0, with a one-sided stationary-bootstrap
+    p-value for the net alpha <= alpha_economic.
+  fidelity: >
+    Over 2007:01-2014:12, the market-level filing index (paper's level definition, recursively standardised)
+    has out-of-sample R2 > 0 and Clark-West one-sided p < alpha_fidelity.
+  alpha_primary: 0.05
+  alpha_economic: 0.05
+  alpha_fidelity: 0.10
+  nw_lags: 6
+  bootstrap_ci_level: 0.90
+
+# ---------------------------------------------------------------- data
+data:
+  sraf_10x_file: sraf/Loughran-McDonald_10X_Summaries_1993-2025.csv   # not in git; checksum in manifest
+  ff_base: https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/
+  ken_french_end: "2026-09"
+  last_filing_month: "2025-12"           # SRAF coverage; last forecast target 2026-01
+  # DECISION 4: original filings only; SB forms included for a stable universe across 2008
+  forms: ["10-K", "10-K405", "10-KT", "10KT405", "10-Q", "10-QT", "10KSB", "10KSB40", "10QSB"]
+  forms_10k_only: ["10-K", "10-K405", "10-KT", "10KT405", "10KSB", "10KSB40"]   # robustness
+  exclude_ffind_market: [31, 44, 45, 46, 47]   # Util, Banks, Insur, RlEst, Fin (paper excludes fin. and utilities)
+  min_words: 1                           # drop filings with N_Words == 0
+
+# ---------------------------------------------------------------- index construction
+index:
+  tone: (N_Positive - N_Negative) / N_Words
+  ma_months: 4                           # trailing, count-weighted (= pooled mean over t-3..t)
+  weighting: equal                       # robustness: by N_Words (no market values without CRSP)
+  industry_min_filings: 10               # DECISION 5: per industry per 4-month window, else missing
+  # DECISION 2: long-sample and panel predictor = deviation from trailing mean, scaled by expanding sd
+  detrend_months: 36
+  long_predictor: detrended              # robustness: level (recursively standardised)
+
+# ---------------------------------------------------------------- Phase 1: fidelity (paper window)
+replication:
+  is_start: "2003-01"
+  is_end: "2014-12"
+  oos_start: "2007-01"
+  oos_end: "2014-12"
+  horizons: [1, 3, 6, 9, 12, 24, 36]
+  market_return: goyal_sp500             # CRSP_SPvw - Rfree, as the paper
+  authors_index_check: ["2003-01", "2017-12"]   # reproduce the update note with the authors' index
+
+# ---------------------------------------------------------------- Phase 2/3: long sample and panel
+extension:
+  index_start: "1997-01"                 # first full EDGAR year
+  oos_start: "2005-01"                   # DECISION 3
+  oos_end: "2026-01"
+  market_return: ken_french              # Mkt-RF and RF
+  window: expanding
+  rotation_quantile: 0.2                 # DECISION 6
+  factor_model: [Mkt-RF, SMB, HML, RMW, CMA, Mom]
+  factor_model_robust: [Mkt-RF, SMB, HML, Mom]
+  subperiods: [["2005-01", "2007-12"], ["2008-01", "2014-12"], ["2015-01", "2026-01"], ["2020-01", "2026-01"]]
+
+costs:
+  main_bp: 10
+  robustness_bp: [0, 25, 50]             # 50 bp = paper
+
+timing:
+  gamma: 5                               # risk aversion, as the paper
+  w_min: 0.0
+  w_max: 1.5
+  var_window: 60
+
+# ---------------------------------------------------------------- ML forecast combinations
+ml:
+  models: [ols, ridge, enet, rf, gbr]    # Bonferroni over these five
+  features: [sentiment, dp, dy, ep, de, svar, bm, ntis, tbl, lty, ltr, tms, dfy, dfr, infl]
+  retune_every_months: 12
+  cv_folds: 5
+  cv_min_block: 12
+  grids:
+    ridge: {alpha: {logspace: [-4, 6, 41]}}
+    enet: {alpha: {logspace: [-6, 2, 33]}, l1_ratio: [0.05, 0.1, 0.3, 0.5, 0.7, 0.9, 0.99]}
+    rf: {n_estimators: [500], max_depth: [1, 2, 3, 4, 6, 8, null], min_samples_leaf: [5, 10, 20, 40, 80],
+         max_features: [0.2, 0.33, 0.5, 0.75, 1.0]}
+    gbr: {learning_rate: [0.003, 0.01, 0.03, 0.1, 0.3], n_estimators: [25, 50, 100, 200, 400, 800],
+          max_depth: [1, 2, 3, 4], min_samples_leaf: [5, 10, 20, 40], subsample: [0.7]}
+
+bootstrap:
+  reps: 10000
+  mean_block: 6
+
+# ---------------------------------------------------------------- language-model extension (DECISION 7)
+lm:
+  model: yiyanghkust/finbert-tone
+  section: mdna
+  per_month: 30
+  start: "1997-01"
+  end: "2025-12"
+  sec_rate_per_s: 5
+  sec_user_agent: null                   # set only after Justin confirms the contact email
