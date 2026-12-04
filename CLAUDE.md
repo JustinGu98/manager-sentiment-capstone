@@ -18,6 +18,16 @@ Never modify those repos. Environment: the existing conda env `storm`; add new p
 * No FactSet, no calls component. The authors' published index (2003-2017) is the exact fidelity benchmark.
 * Scope cuts: no firm-level or characteristic-portfolio tests, no earnings/investment channels, no MCS/CBC/FEARS.
 
+## Decisions after the Phase 1 review (2026-12-04)
+* Fidelity fix: filings-index variants (config `fidelity_variants`, committed before computing anything) are chosen
+  ONLY by correlation with the authors' index over 2003-2014; return predictability is never computed for a
+  candidate. Every variant and its correlation goes in an annex table. The chosen variant's fidelity test runs once
+  and is reported whatever the result (post hoc); the pre-registered index and its result stay in the tables.
+* Form-type seasonal adjustment (config `index.seasonal_*`) for every Phase 2 and 3 index: annual-form tone minus
+  the trailing 36-month annual-minus-quarterly gap of its aggregation unit (filings before the month only).
+* Detrending: trailing 36-month mean needs at least 24 of 36 months.
+* The paper's market Sharpe of -0.02 "appears to be mislabelled" (it matches the historical-mean strategy).
+
 ## Workflow and approvals
 * Phases: 0 paper and data, 1 faithful replication, 2 extensions, 3 economic value and robustness, 4 manuscript.
   Stop after Phases 0, 1 and 3 and report to Justin before going on.

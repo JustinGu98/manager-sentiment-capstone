@@ -61,6 +61,13 @@
     "sha256": "7c22307e53fd952232bba338facba2a02d826590ed328d395816c165da31fb6f",
     "url": "https://guofuzhou.github.io/JLMZ_update.pdf"
   },
+  "lm_master_dictionary": {
+    "bytes": 9093460,
+    "downloaded": "2026-12-04",
+    "file": "sraf/Loughran-McDonald_MasterDictionary_1993-2025.csv",
+    "sha256": "e2d1328682bab7d2187684fb9f5420bb730401c9eefc00daf835edd203f4859d",
+    "url": "https://drive.usercontent.google.com/download?id=1iq2RUf8qGFEAk1g8wQntP3habOnR3fXF&export=download&confirm=t"
+  },
   "sic48": {
     "bytes": 9551,
     "downloaded": "2026-12-04",
@@ -76,6 +83,22 @@
     "note": "NOT IN GIT (size, non-commercial academic terms); page https://sraf.nd.edu/sec-edgar-data/lm_10x_summaries/",
     "sha256": "a3e847b450a2842fd7ee4e1f24025256f68721d32052879d51cb5e1bdd92878f",
     "url": "https://drive.usercontent.google.com/download?id=1nNoON97aL_6e9jZYZ38lUs-EO4kuMiCj&export=download&confirm=t"
+  },
+  "sraf_cleaned_2011_2015": {
+    "bytes": 9132695157,
+    "downloaded": "2026-12-04",
+    "file": "sraf/cleaned/10-X_C_2011-2015.zip",
+    "note": "SRAF Stage One cleaned 10-X texts (folder 10-X_C_Zip); not in git; manual download, Google Drive quota may apply",
+    "sha256": "80d47d36c0566b7e241f3ef670493d3da2fb59dd382f6dd6c02656d3149965b6",
+    "url": "https://drive.usercontent.google.com/download?id=1CML4fgqQuF3Q4b_wjdJ7odtwJFNVfiB7&export=download&confirm=t"
+  },
+  "sraf_cleaned_2016_2020": {
+    "bytes": 8333359347,
+    "downloaded": "2026-12-04",
+    "file": "sraf/cleaned/10-X_C_2016-2020.zip",
+    "note": "SRAF Stage One cleaned 10-X texts (folder 10-X_C_Zip); not in git; manual download, Google Drive quota may apply",
+    "sha256": "36412557c31310724feb065d2f0515b77ea3bbd74bb25f5d6d94dcaf31610da3",
+    "url": "https://drive.usercontent.google.com/download?id=1BvlAoRE3Ls53c515s4Fv8scUFoyc14C8&export=download&confirm=t"
   },
   "umd": {
     "bytes": 5603,

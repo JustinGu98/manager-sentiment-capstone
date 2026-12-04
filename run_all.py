@@ -26,11 +26,20 @@ import yaml
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from mgrsent import data, index as ix, paper as P, replication as rep, report as rp  # noqa: E402
+from mgrsent import data, fidelity as fdl, index as ix, paper as P, replication as rep, report as rp, text  # noqa: E402
 
 log = logging.getLogger("mgrsent")
 PRED = {"ms": "Auth", "fs": "Fs", "fsp": "Fsp", "fsn": "Fsn", "bw": "Bw", "hjtz": "Hjtz", "fs_noSB": "FsNoSB",
-        "fs_10k": "FsTenK", "fs_all48": "FsAll", "fs_words": "FsWords"}
+        "fs_10k": "FsTenK", "fs_all48": "FsAll", "fs_words": "FsWords", "fs_sel": "FsSel"}
+MAIN = ("ms", "fs", "fs_sel")
+LAB = {"sraf_summary": "SRAF summary counts", "whole": "whole filing", "main": "main document without exhibits",
+       "mdna": "MD\\&A only", "current": "current LM lists", "lm2011": "2011 LM lists",
+       "with_sb": "with SB forms", "without_sb": "without SB forms", "ff48_ex_fin_util": "all filers ex fin./util.",
+       "operating": "operating filers (2,000+ words, valid SIC)"}
+
+
+def variant_text(v: str) -> str:
+    return ", ".join(LAB[x] for x in v.split("|"))
 HW = {1: "One", 3: "Three", 6: "Six", 9: "Nine", 12: "Twelve", 24: "TwentyFour", 36: "ThirtySix"}
 
 
@@ -38,7 +47,7 @@ def pct(x, d=2):
     return rp.num(x, d, pct=True)
 
 
-def deviations(res: dict, cfg: dict) -> list[tuple[str, str, str]]:
+def deviations(res: dict, cfg: dict, fid: dict) -> list[tuple[str, str, str]]:
     c = res["counts"]
     ins, oos = res["insample"], res["oos"]
     u1 = rp._get(ins, pred="ms", window="update", h=1)
@@ -56,7 +65,15 @@ def deviations(res: dict, cfg: dict) -> list[tuple[str, str, str]]:
         ("Text and dictionary", "Own parse of full 10-K/10-Q text (Li 2008, 2010), Loughran and McDonald (2011) lists, "
          "tone $=(\\text{pos}-\\text{neg})/\\text{words}$.",
          "SRAF 10X Summaries (Stage One parse of the full filing) with the current LM lists (Master Dictionary "
-         "1993 to 2025); the denominator counts dictionary words. Same formula, no negation adjustment."),
+         "1993 to 2025); the denominator counts dictionary words. Same formula, no negation adjustment. "
+         "This pre-registered index is the one tested by criterion (c)."),
+        ("Index construction (fidelity fix, post hoc)", "As above.",
+         f"{len(fid['table'][fid['table']['selectable']])} pre-specified variants (text section, word-list vintage, "
+         "SB forms, universe) built from SRAF counts and from our counts of the SRAF cleaned filings; chosen only by "
+         "correlation with the authors' index over 2003 to 2014, never by returns (annex). Chosen: "
+         f"{variant_text(fid['selected'])} (correlation {rp.num(fid['table'].set_index('variant').loc[fid['selected'], 'corr_sel'])}, "
+         f"pre-registered index {rp.num(fid['table'].set_index('variant').loc['sraf_summary|current|with_sb|ff48_ex_fin_util', 'corr_sel'])}). "
+         "Its fidelity test was run once and is reported whatever the result."),
         ("Firm universe", f"Compustat firms with positive total assets, excluding financials and utilities: 264,335 "
          "filings, 10,414 firms (2003 to 2014).",
          f"All EDGAR filers, excluding FF48 industries 31 and 44 to 47 by header SIC: {c['n_filings']:,} filings from "
@@ -80,14 +97,17 @@ def deviations(res: dict, cfg: dict) -> list[tuple[str, str, str]]:
         ("Market timing", "$\\gamma=5$, weight in $[0,1.5]$, 60-month variance, 50 bp costs (application not stated); "
          "market Sharpe $-0.02$.",
          "Same; costs per unit of change in the equity weight after drift. The paper's market Sharpe ratio of "
-         f"$-0.02$ matches our historical-mean strategy ({rp.num(rp._get(oos, pred='fs', window='paper')['sharpe_bench_0'])}); "
-         f"buy and hold has {rp.num(res['market_sharpe'])}."),
+         "$-0.02$ appears to be mislabelled: it matches our historical-mean strategy "
+         f"({rp.num(rp._get(oos, pred='fs', window='paper')['sharpe_bench_0'])}), while buy and hold has "
+         f"{rp.num(res['market_sharpe'])}."),
     ]
 
 
 def macros_phase1(M: rp.Macros, res: dict, cfg: dict):
     ins, oos, reg = res["insample"], res["oos"], res["regimes"]
     for k, n in PRED.items():
+        if k not in set(ins["pred"]):
+            continue
         i = rp._get(ins, pred=k, window="paper", h=1)
         o = rp._get(oos, pred=k, window="paper")
         M.add(f"{n}IsBeta", rp.num(i["beta"]))
@@ -101,7 +121,7 @@ def macros_phase1(M: rp.Macros, res: dict, cfg: dict):
         M.add(f"{n}CerGainTen", rp.num(o["cer_10"]))
         M.add(f"{n}Sharpe", rp.num(o["sharpe_0"]))
         M.add(f"{n}SharpeFifty", rp.num(o["sharpe_50"]))
-        if k in ("ms", "fs"):
+        if k in MAIN:
             M.add(f"{n}IsBootP", rp.num(i["p_boot"], 3))
             M.add(f"{n}IsAlpha", rp.num(i["alpha"]))
             M.add(f"{n}OosRsqRec", pct(o["r2os_rec"], 1))
@@ -151,6 +171,11 @@ def macros_phase1(M: rp.Macros, res: dict, cfg: dict):
     cc = res["criterion_c"]
     M.add("FidelityMet", "met" if cc["met"] else "not met")
     M.add("FidelityAlpha", rp.num(cc["threshold_p"]))
+    cr2 = res.get("criterion_c_rerun")
+    if cr2 is not None:
+        M.add("FidelityRerunMet", "met" if cr2["met"] else "not met")
+        M.add("CorrAuthFsSel", rp.num(res["corr"]["paper"].loc["ms", "fs_sel"]))
+        M.add("CorrAuthFsSelUpd", rp.num(res["corr"]["update"].loc["ms", "fs_sel"]))
 
 
 def main():
@@ -176,27 +201,38 @@ def main():
     log.info("Filings: %d (forms %s)", len(filings), ",".join(cfg["data"]["forms"]))
 
     # ------------------------------------------------ Phase 1
-    res = rep.run(filings, gw, bw, pls, jlmz, cfg)
+    # fidelity fix: variants chosen only by correlation with the authors' index (no returns)
+    counts = text.load_counts(raw / "sraf", cfg)
+    fid = fdl.run(filings, counts, jlmz, cfg)
+    fid["table"].to_csv(out / "fidelity_variants.csv", index=False)
+    (out / "fidelity_text_coverage.json").write_text(json.dumps(fid["coverage"], indent=2) + "\n")
+    rp.table_fidelity_variants(fid, out / "tables" / "fidelity_variants.tex")
+    # the fidelity test of the chosen variant runs only when the whole pre-specified grid could be built
+    res = rep.run(filings, gw, bw, pls, jlmz, cfg, fs_sel=fid["selected_series"] if counts is not None else None)
     res["insample"].to_csv(out / "phase1_insample.csv", index=False)
     res["oos"].to_csv(out / "phase1_oos.csv", index=False)
     res["regimes"].to_csv(out / "phase1_regimes.csv", index=False)
     pd.concat(res["corr"], names=["window", "pred"]).to_csv(out / "phase1_correlations.csv")
     res["indices"].to_csv(out / "market_indices_monthly.csv", index_label="month")
     pd.concat({k: v for k, v in res["forecasts"].items()}, names=["pred", "t"]).to_csv(out / "phase1_forecasts.csv")
-    (out / "criteria.json").write_text(json.dumps({"fidelity": res["criterion_c"]}, indent=2) + "\n")
+    (out / "criteria.json").write_text(json.dumps({"fidelity": res["criterion_c"],
+                                                   "fidelity_rerun_post_hoc": res["criterion_c_rerun"],
+                                                   "fidelity_variant_selected": fid["selected"]}, indent=2) + "\n")
     (out / "phase1_counts.json").write_text(json.dumps(res["counts"], indent=2) + "\n")
     rp.table_fidelity(res, out / "tables" / "fidelity.tex")
     rp.table_fidelity_update(res, out / "tables" / "fidelity_update.tex")
     rp.table_fidelity_other(res, out / "tables" / "fidelity_other.tex")
-    rp.table_deviations(deviations(res, cfg), out / "tables" / "deviations.tex")
-    detr = ix.detrend(res["indices"]["fs"].loc["1997-01":], cfg["index"]["detrend_months"],
-                      cfg["index"]["detrend_min_sd_obs"])
+    rp.table_deviations(deviations(res, cfg, fid), out / "tables" / "deviations.tex")
+    ic = cfg["index"]
+    detr = ix.detrend(res["indices"]["fs_sa"].loc["1997-01":], ic["detrend_months"], ic["detrend_min_sd_obs"],
+                      ic["detrend_min_obs"])
     rp.fig_indices(res, jlmz, bw, detr, out / "figures" / "fig_indices.pdf")
 
     M = rp.Macros()
     macros_phase1(M, res, cfg)
     M.write(out / "numbers.tex")
-    log.info("Fidelity criterion (c): %s", res["criterion_c"])
+    log.info("Fidelity criterion (c), pre-registered: %s", res["criterion_c"])
+    log.info("Fidelity rerun, chosen variant (post hoc): %s", res["criterion_c_rerun"])
     log.info("Done in %.1f s", time.time() - t0)
 
 

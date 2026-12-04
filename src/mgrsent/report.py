@@ -59,46 +59,79 @@ def _get(df, **kw):
 
 # ---------------------------------------------------------------- fidelity tables
 def table_fidelity(res: dict, path: Path):
-    """Main fidelity table, paper window. Columns: paper S_MS | authors' index (ours) | paper S_FS | our S_FS."""
+    """Main fidelity table, paper window. Columns: paper S_MS | authors' index (ours) | paper S_FS | our S_FS
+    (pre-registered) | our S_FS, variant chosen by correlation with the authors' index (post hoc), if run."""
     ins, oos, reg = res["insample"], res["oos"], res["regimes"]
     I = lambda k, h=1: _get(ins, pred=k, window="paper", h=h)
     O = lambda k: _get(oos, pred=k, window="paper")
     G = lambda k: _get(reg, pred=k)
-    L = [r"\begin{tabular}{llrrrr}", r"\toprule",
-         r" & & \multicolumn{2}{c}{Manager sentiment $S^{MS}$} & \multicolumn{2}{c}{Filings only $S^{FS}$} \\"
-         r" \cmidrule(lr){3-4}\cmidrule(lr){5-6}",
-         r"Statistic & Paper ref. & Paper & Authors' index & Paper & Ours \\", r"\midrule",
-         r"\multicolumn{6}{l}{\textit{A. In sample, 2003:01 to 2014:12, monthly excess S\&P 500 return}} \\"]
+    ours = ["fs"] + (["fs_sel"] if "fs_sel" in set(oos["pred"]) else [])
+    nc = 4 + len(ours)
+    head2 = "Paper & Pre-reg." + (" & Chosen" if len(ours) == 2 else "")
+    L = [r"\begin{tabular}{ll" + "r" * (nc - 2) + "}", r"\toprule",
+         r" & & \multicolumn{2}{c}{Manager sentiment $S^{MS}$} & \multicolumn{" + str(1 + len(ours)) +
+         r"}{c}{Filings only $S^{FS}$} \\ \cmidrule(lr){3-4}\cmidrule(lr){5-" + str(nc) + "}",
+         r"Statistic & Ref. & Paper & Authors' index & " + head2 + r" \\", r"\midrule",
+         r"\multicolumn{" + str(nc) + r"}{l}{\textit{A. In sample, 2003:01 to 2014:12, monthly excess S\&P 500 return}} \\"]
+    o_ = lambda f: " & ".join(f(k) for k in ours)
     p2, fs = P.TABLE2[1], P.TABLE4A["fs"]
-    L.append(f"$\\alpha$ (\\%), $h=1$ & T2 & {num(p2[0])} & {num(I('ms')['alpha'])} & & {num(I('fs')['alpha'])} \\\\")
+    L.append(f"$\\alpha$ (\\%), $h=1$ & T2 & {num(p2[0])} & {num(I('ms')['alpha'])} & & "
+             + o_(lambda k: num(I(k)['alpha'])) + " \\\\")
     L.append(f"$\\beta$ (NW $t$), $h=1$ & T2, T4A & {bt(p2[2], p2[3])} & {bt(I('ms')['beta'], I('ms')['t_beta'])} & "
-             f"{bt(fs[0], fs[1])} & {bt(I('fs')['beta'], I('fs')['t_beta'])} \\\\")
+             f"{bt(fs[0], fs[1])} & " + o_(lambda k: bt(I(k)['beta'], I(k)['t_beta'])) + " \\\\")
     L.append(f"$R^2$ (\\%), $h=1$ & T2, T4A & {num(p2[4])} & {num(I('ms')['r2'], pct=True)} & {num(fs[2])} & "
-             f"{num(I('fs')['r2'], pct=True)} \\\\")
-    L.append(f"Wild-bootstrap $p$ ($\\beta<0$), $h=1$ & T2 & $<$0.01 & {num(I('ms')['p_boot'], 3)} & & "
-             f"{num(I('fs')['p_boot'], 3)} \\\\")
+             + o_(lambda k: num(I(k)['r2'], pct=True)) + " \\\\")
+    L.append(f"Wild-bootstrap $p$, $h=1$ & T2 & $<$0.01 & {num(I('ms')['p_boot'], 3)} & & "
+             + o_(lambda k: num(I(k)['p_boot'], 3)) + " \\\\")
     for h in (3, 6, 9, 12, 24, 36):
         p = P.TABLE2[h]
-        L.append(f"$\\beta$ (NW $t$), $R^2$ (\\%), $h={h}$ & T2 & {bt(p[2], p[3])}, {num(p[4], 1)} & "
+        L.append(f"$\\beta$ ($t$), $R^2$, $h={h}$ & T2 & {bt(p[2], p[3])}, {num(p[4], 1)} & "
                  f"{bt(I('ms', h)['beta'], I('ms', h)['t_beta'])}, {num(I('ms', h)['r2'], 1, True)} & & "
-                 f"{bt(I('fs', h)['beta'], I('fs', h)['t_beta'])}, {num(I('fs', h)['r2'], 1, True)} \\\\")
-    for k, lab in (("rec", "recession"), ("exp", "expansion"), ("high", "high sentiment"), ("low", "low sentiment")):
-        L.append(f"$R^2$ (\\%), {lab} & T4B & {num(P.TABLE4B[k])} & {num(G('ms')[k], pct=True)} & & "
-                 f"{num(G('fs')[k], pct=True)} \\\\")
+                 + o_(lambda k: f"{bt(I(k, h)['beta'], I(k, h)['t_beta'])}, {num(I(k, h)['r2'], 1, True)}") + " \\\\")
+    for k_, lab in (("rec", "recession"), ("exp", "expansion"), ("high", "high sentiment"), ("low", "low sentiment")):
+        L.append(f"$R^2$ (\\%), {lab} & T4B & {num(P.TABLE4B[k_])} & {num(G('ms')[k_], pct=True)} & & "
+                 + o_(lambda k: num(G(k)[k_], pct=True)) + " \\\\")
     t9, t10 = P.TABLE9["ms"], P.TABLE10["ms"]
-    L += [r"\midrule", r"\multicolumn{6}{l}{\textit{B. Out of sample, 2007:01 to 2014:12 (recursive, initial window 2003:01 to 2006:12)}} \\"]
-    L.append(f"$R^2_{{OS}}$ (\\%) & T9 & {num(t9[0])} & {num(O('ms')['r2os'], pct=True)} & & {num(O('fs')['r2os'], pct=True)} \\\\")
+    L += [r"\midrule", r"\multicolumn{" + str(nc) + r"}{l}{\textit{B. Out of sample, 2007:01 to 2014:12 (recursive, initial window 2003:01 to 2006:12)}} \\"]
+    L.append(f"$R^2_{{OS}}$ (\\%) & T9 & {num(t9[0])} & {num(O('ms')['r2os'], pct=True)} & & "
+             + o_(lambda k: num(O(k)['r2os'], pct=True)) + " \\\\")
     L.append(f"MSFE-adj (one-sided $p$) & T9 & {num(t9[1])} & {num(O('ms')['cw'])} ({num(O('ms')['cw_p'], 3)}) & & "
-             f"{num(O('fs')['cw'])} ({num(O('fs')['cw_p'], 3)}) \\\\")
-    L.append(f"$R^2_{{OS}}$ (\\%), recession / expansion & T9 & {num(t9[2], 1)} / {num(t9[3])} & "
+             + o_(lambda k: f"{num(O(k)['cw'])} ({num(O(k)['cw_p'], 3)})") + " \\\\")
+    L.append(f"$R^2_{{OS}}$ (\\%), rec.\\ / exp. & T9 & {num(t9[2], 1)} / {num(t9[3])} & "
              f"{num(O('ms')['r2os_rec'], 1, True)} / {num(O('ms')['r2os_exp'], 2, True)} & & "
-             f"{num(O('fs')['r2os_rec'], 1, True)} / {num(O('fs')['r2os_exp'], 2, True)} \\\\")
+             + o_(lambda k: f"{num(O(k)['r2os_rec'], 1, True)} / {num(O(k)['r2os_exp'], 2, True)}") + " \\\\")
     L.append(f"CER gain (\\% p.a.), 0 / 50 bp & T10 & {num(t10[0])} / {num(t10[2])} & {num(O('ms')['cer_0'])} / "
-             f"{num(O('ms')['cer_50'])} & & {num(O('fs')['cer_0'])} / {num(O('fs')['cer_50'])} \\\\")
-    L.append(f"Sharpe ratio (monthly), 0 / 50 bp & T10 & {num(t10[1])} / {num(t10[3])} & {num(O('ms')['sharpe_0'])} / "
-             f"{num(O('ms')['sharpe_50'])} & & {num(O('fs')['sharpe_0'])} / {num(O('fs')['sharpe_50'])} \\\\")
+             f"{num(O('ms')['cer_50'])} & & " + o_(lambda k: f"{num(O(k)['cer_0'])} / {num(O(k)['cer_50'])}") + " \\\\")
+    L.append(f"Sharpe (monthly), 0 / 50 bp & T10 & {num(t10[1])} / {num(t10[3])} & {num(O('ms')['sharpe_0'])} / "
+             f"{num(O('ms')['sharpe_50'])} & & " + o_(lambda k: f"{num(O(k)['sharpe_0'])} / {num(O(k)['sharpe_50'])}") + " \\\\")
     L.append(f"Sharpe, historical-mean strategy & p.\\ 141 & {num(P.MARKET_SHARPE)} & "
-             f"\\multicolumn{{3}}{{c}}{{{num(O('fs')['sharpe_bench_0'])} (buy and hold: {num(res['market_sharpe'])})}} \\\\")
+             f"\\multicolumn{{{nc - 3}}}{{c}}{{{num(O('fs')['sharpe_bench_0'])} (buy and hold: {num(res['market_sharpe'])})}} \\\\")
+    C = res["corr"]["paper"]
+    L.append(f"Correlation with authors' index & & & & & " + o_(lambda k: num(C.loc['ms', k])) + " \\\\")
+    L += [r"\bottomrule", r"\end{tabular}"]
+    path.write_text("\n".join(L) + "\n")
+
+
+def table_fidelity_variants(fid: dict, path: Path):
+    """Annex: every filings-only index variant tried and its correlation with the authors' published index."""
+    T = fid["table"]
+    lab = {"sraf_summary": "SRAF summary", "whole": "Whole filing", "main": "Main document", "mdna": "MD\\&A only",
+           "current": "Current", "lm2011": "LM 2011", "with_sb": "Yes", "without_sb": "No",
+           "ff48_ex_fin_util": "FF48 ex fin./util.", "operating": "Operating"}
+    L = [r"\begin{tabular}{llllrrrr}", r"\toprule",
+         r"Text & Word lists & SB forms & Universe & Filings & Words 10-K / 10-Q & $\rho$ 2003--14 & $\rho$ 2015--17 \\",
+         r"\midrule"]
+    sel = T[T["selectable"]].sort_values("corr_sel", ascending=False)
+    for _, r in sel.iterrows():
+        mark = r"$^{\ast}$" if r["variant"] == fid["selected"] else ""
+        mark += r"$^{\dagger}$" if r["variant"] == "sraf_summary|current|with_sb|ff48_ex_fin_util" else ""
+        L.append(f"{lab[r['text']]}{mark} & {lab[r['dictionary']]} & {lab[r['forms']]} & {lab[r['universe']]} & "
+                 f"{int(r['n_filings_sel']):,} & {r['words_10k'] / 1000:.1f}k / {r['words_10q'] / 1000:.1f}k & "
+                 f"{num(r['corr_sel'], 3)} & {num(r['corr_val'], 3)} \\\\")
+    L += [r"\midrule", r"\multicolumn{8}{l}{\textit{Diagnostics on the chosen variant (not selectable)}} \\"]
+    for _, r in T[~T["selectable"]].iterrows():
+        L.append(f"\\multicolumn{{6}}{{l}}{{{r['variant'].replace('diagnostic: ', '').capitalize()}}} & "
+                 f"{num(r['corr_sel'], 3)} & {num(r['corr_val'], 3)} \\\\")
     L += [r"\bottomrule", r"\end{tabular}"]
     path.write_text("\n".join(L) + "\n")
 
@@ -182,34 +215,36 @@ def _shade(ax, rec: pd.Series):
             on = None
 
 
-def fig_indices(res: dict, jlmz: pd.Series, bw: pd.DataFrame, detr: pd.Series, path: Path):
-    fig, ax = plt.subplots(2, 1, figsize=(7, 5.4))
+def fig_indices(res: dict, jlmz: pd.Series, bw: pd.DataFrame, detr: pd.Series, path: Path, sel_label: str = ""):
+    fig, ax = plt.subplots(3, 1, figsize=(7, 7.6))
     a, b = "2003-01", "2017-12"
     z = lambda s: (s.loc[a:b] - s.loc[a:b].mean()) / s.loc[a:b].std()
+    I = res["indices"]
     _shade(ax[0], bw["recess"].loc[a:b])
-    ax[0].plot(z(jlmz).index.to_timestamp(), z(jlmz).values, color=NAVY, lw=1.2, label="Authors' published index (2019 update)")
-    f = z(res["indices"]["fs"])
-    ax[0].plot(f.index.to_timestamp(), f.values, color=MID, lw=1.0, label="Our filings-only index $S^{FS}$")
-    w = z(bw["bw"])
-    ax[0].plot(w.index.to_timestamp(), w.values, color=GREY, lw=0.8, ls="--", label="Baker-Wurgler $S^{BW}$")
+    ax[0].plot(z(jlmz).index.to_timestamp(), z(jlmz).values, color=NAVY, lw=1.3, label="Authors' published index (2019 update)")
+    f = z(I["fs"])
+    ax[0].plot(f.index.to_timestamp(), f.values, color=GREY, lw=0.8, ls="--", label="Our $S^{FS}$, pre-registered (SRAF summary counts)")
+    if "fs_sel" in I and I["fs_sel"].notna().any():
+        g = z(I["fs_sel"])
+        ax[0].plot(g.index.to_timestamp(), g.values, color=MID, lw=1.0, label=f"Our $S^{{FS}}$, chosen variant{sel_label}")
     ax[0].axhline(0, color=GREY, lw=0.4)
     ax[0].set_ylabel("Standardised (2003 to 2017)")
     ax[0].set_title("A. Manager sentiment indices, paper window and update", loc="left", color=NAVY, fontsize=9)
-    ax[0].legend(loc="lower right", fontsize=7.5)
-    lv = res["indices"]["fs"].loc["1997-01":] * 100
+    ax[0].legend(loc="lower right", fontsize=7)
+    lv, sa = I["fs"].loc["1997-01":] * 100, I["fs_sa"].loc["1997-01":] * 100
     _shade(ax[1], bw["recess"].loc["1997-01":])
-    ax[1].plot(lv.index.to_timestamp(), lv.values, color=NAVY, lw=1.0, label="Level: net tone, % of words (left)")
-    ax[1].set_ylabel("Net tone (%)")
-    ax2 = ax[1].twinx()
-    ax2.plot(detr.index.to_timestamp(), detr.values, color=MID, lw=0.8, label="Minus trailing 36-month mean, scaled (right)")
-    ax2.axhline(0, color=GREY, lw=0.4)
-    ax2.spines["right"].set_visible(True)
-    ax2.set_ylabel("Detrended (sd units)")
-    ax[1].set_title("B. Filings-only index, 1997 to 2025: level and approved detrended version", loc="left",
-                    color=NAVY, fontsize=9)
-    h1, l1 = ax[1].get_legend_handles_labels()
-    h2, l2 = ax2.get_legend_handles_labels()
-    ax[1].legend(h1 + h2, l1 + l2, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2, fontsize=7.5)
+    ax[1].plot(lv.index.to_timestamp(), lv.values, color=GREY, lw=0.8, label="Unadjusted")
+    ax[1].plot(sa.index.to_timestamp(), sa.values, color=NAVY, lw=1.1,
+               label="Adjusted for form type (10-K vs 10-Q gap, trailing 36 months)")
+    ax[1].set_ylabel("Net tone (% of words)")
+    ax[1].set_title("B. Filings-only index level, 1997 to 2025", loc="left", color=NAVY, fontsize=9)
+    ax[1].legend(loc="upper right", fontsize=7)
+    _shade(ax[2], bw["recess"].loc["1997-01":])
+    ax[2].plot(detr.index.to_timestamp(), detr.values, color=MID, lw=0.9)
+    ax[2].axhline(0, color=GREY, lw=0.4)
+    ax[2].set_ylabel("sd units")
+    ax[2].set_title("C. Long-sample predictor: adjusted index minus its trailing 36-month mean, scaled",
+                    loc="left", color=NAVY, fontsize=9)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)

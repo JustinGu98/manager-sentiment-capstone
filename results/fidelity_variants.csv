@@ -1,0 +1,9 @@
+variant,text,dictionary,forms,universe,selectable,corr_sel,n_sel,corr_val,n_val,n_filings_sel,n_ciks_sel,words_10k,words_10q
+sraf_summary|current|with_sb|ff48_ex_fin_util,sraf_summary,current,with_sb,ff48_ex_fin_util,True,0.522068318991748,144,-0.1290125824469579,36,328725.0,21756.0,35976.56691145568,15644.040040787724
+sraf_summary|current|with_sb|operating,sraf_summary,current,with_sb,operating,True,0.5516196259449133,144,-0.12487988028371814,36,315281.0,19615.0,37683.39649300605,15893.911840015277
+sraf_summary|current|without_sb|ff48_ex_fin_util,sraf_summary,current,without_sb,ff48_ex_fin_util,True,0.45507610636378487,144,-0.12901258244695019,36,271216.0,20302.0,39010.818389886896,17298.441285077475
+sraf_summary|current|without_sb|operating,sraf_summary,current,without_sb,operating,True,0.47470061792916735,144,-0.12487988028371401,36,263294.0,18338.0,40794.954107200836,17370.057577095944
+diagnostic: centred moving average (uses month t+1),sraf_summary,current,with_sb,operating,False,0.48231212634051424,144,-0.31354789165645724,36,,,,
+diagnostic: (pos - neg) / (pos + neg),sraf_summary,current,with_sb,operating,False,0.43082995026207216,144,0.3347713419055113,36,,,,
+diagnostic: weighted by dictionary words,sraf_summary,current,with_sb,operating,False,0.4871740669042677,144,-0.12749646160108122,36,,,,
+diagnostic: firm tone winsorised 1/99 within month,sraf_summary,current,with_sb,operating,False,0.5492052705287609,144,-0.15841978748566568,36,,,,

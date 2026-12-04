@@ -7,6 +7,9 @@
     "threshold_p": 0.1,
     "met": false,
     "window": "2007-01 to 2014-12",
-    "n": 96
-  }
+    "n": 96,
+    "index": "fs (pre-registered)"
+  },
+  "fidelity_rerun_post_hoc": null,
+  "fidelity_variant_selected": "sraf_summary|current|with_sb|operating"
 }

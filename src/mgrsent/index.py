@@ -20,7 +20,7 @@ def monthly_sums(f: pd.DataFrame, months: pd.PeriodIndex, tone: str = "net", by:
                  weight: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Per month (and group): sum of (weighted) firm tone and sum of weights (count when unweighted).
     Months without filings get zero sums."""
-    t = TONES[tone](f)
+    t = f[tone] if tone in f.columns else TONES[tone](f)
     w = pd.Series(1.0, index=f.index) if weight is None else f[weight].astype(float)
     g = [f["ym"]] if by is None else [f["ym"], f[by]]
     s = (t * w).groupby(g).sum()
@@ -60,10 +60,42 @@ def standardise_expanding(x: pd.DataFrame | pd.Series, start: str, min_obs: int 
     return (w - m) / s
 
 
-def detrend(x: pd.DataFrame | pd.Series, window: int = 36, min_sd_obs: int = 12):
-    """Approved long-sample predictor: tone minus its own trailing `window`-month mean (months t-window+1..t),
-    divided by the expanding standard deviation of that deviation (all observations up to t). Applied column by
-    column, i.e. within each industry for the panel."""
-    dev = x - x.rolling(window, min_periods=window).mean()
+def detrend(x: pd.DataFrame | pd.Series, window: int = 36, min_sd_obs: int = 12, min_obs: int | None = None):
+    """Approved long-sample predictor: tone minus its own trailing `window`-month mean (months t-window+1..t,
+    at least `min_obs` non-missing, approved 24 of 36), divided by the expanding standard deviation of that
+    deviation (all observations up to t). Applied column by column, i.e. within each industry for the panel."""
+    dev = x - x.rolling(window, min_periods=window if min_obs is None else min_obs).mean()
     sd = dev.expanding(min_periods=min_sd_obs).std()
     return dev / sd
+
+
+# ---------------------------------------------------------------- form-type seasonal adjustment
+def form_gap(f: pd.DataFrame, months: pd.PeriodIndex, by: str | None = None, window: int = 36,
+             min_filings: int = 20, tone: str = "net") -> pd.DataFrame:
+    """gap_t = mean tone of annual-form filings minus mean tone of quarterly-form filings, over filings dated
+    t-window..t-1 (strictly before month t). Columns: groups (or 'all'). NaN where either form family has fewer
+    than `min_filings` filings in the window."""
+    out = {}
+    for fam, mask in (("a", f["is_10k"]), ("q", ~f["is_10k"])):
+        s, _, c = monthly_sums(f[mask], months, tone, by)
+        S = s.shift(1).rolling(window, min_periods=1).sum()
+        C = c.shift(1).rolling(window, min_periods=1).sum()
+        out[fam] = (S / C).where(C >= min_filings)
+    return out["a"] - out["q"]
+
+
+def seasonal_adjust(f: pd.DataFrame, months: pd.PeriodIndex, by: str | None = None, window: int = 36,
+                    min_filings: int = 20, fallback: pd.Series | None = None, tone: str = "net") -> pd.Series:
+    """Form-type adjusted firm tone (decided 2026-12-04 before any Phase 2 out-of-sample run): annual-form
+    filings dated in month t lose gap_t of their aggregation unit; quarterly-form filings are unchanged.
+    With `by`, gaps are per group, and groups lacking `min_filings` per family use `fallback` (a market gap)."""
+    raw = TONES[tone](f)
+    g = form_gap(f, months, by, window, min_filings, tone)
+    if by is None:
+        gap = f["ym"].map(g["all"])
+    else:
+        long = g.stack(future_stack=True).rename("gap")
+        gap = pd.Series(long.reindex(pd.MultiIndex.from_arrays([f["ym"], f[by]])).values, index=f.index)
+        if fallback is not None:
+            gap = gap.fillna(f["ym"].map(fallback))
+    return raw - f["is_10k"].astype(float) * gap

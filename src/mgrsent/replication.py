@@ -32,6 +32,12 @@ def build_market_indices(filings: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     out["fs_10k"] = ix.pooled_ma(mkt[mkt["is_10k"]], months, ma, "net")["all"]
     out["fs_all48"] = ix.pooled_ma(filings, months, ma, "net")["all"]
     out["fs_words"] = ix.pooled_ma(mkt, months, ma, "net", weight="n_words")["all"]
+    # form-type seasonal adjustment (decided 2026-12-04, before any Phase 2 out-of-sample run)
+    ic = cfg["index"]
+    m2 = mkt.copy()
+    m2["net_sa"] = ix.seasonal_adjust(m2, months, None, ic["seasonal_window"], ic["seasonal_min_filings"])
+    out["fs_sa"] = ix.pooled_ma(m2, months, ma, "net_sa")["all"]
+    out["form_gap"] = ix.form_gap(mkt, months, None, ic["seasonal_window"], ic["seasonal_min_filings"])["all"]
     s, n, c = ix.monthly_sums(mkt, months)
     out["n_filings"] = c["all"]
     out["n_filings_4m"] = c["all"].rolling(ma).sum()
@@ -39,7 +45,9 @@ def build_market_indices(filings: pd.DataFrame, cfg: dict) -> pd.DataFrame:
 
 
 def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, pls: pd.Series, jlmz: pd.Series,
-        cfg: dict) -> dict:
+        cfg: dict, fs_sel: pd.Series | None = None) -> dict:
+    """`fs_sel`: the filings-only variant chosen by correlation with the authors' index (fidelity fix); its
+    fidelity test is run once and reported as post hoc next to the pre-registered result for `fs`."""
     rc, tcfg = cfg["replication"], cfg["timing"]
     seed, B = cfg["seed"], rc["wild_bootstrap_reps"]
     r, rf = gw["mkt_sp"], gw["rf_gw"]
@@ -50,17 +58,21 @@ def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, pls: pd.Serie
     preds = {"ms": jlmz, "fs": I["fs"], "fsp": I["fsp"], "fsn": I["fsn"], "fs_noSB": I["fs_noSB"],
              "fs_10k": I["fs_10k"], "fs_all48": I["fs_all48"], "fs_words": I["fs_words"],
              "bw": bw["bw"], "hjtz": pls}
+    if fs_sel is not None:
+        I["fs_sel"] = fs_sel.reindex(I.index)
+        preds["fs_sel"] = I["fs_sel"]
+    main = [k for k in ("ms", "fs", "fs_sel") if k in preds]
 
     # ------------------------------------------------ in sample, paper window
     ins = []
     for k, x in preds.items():
         z = ix.standardise_full(x, a, b)
-        hs = rc["horizons"] if k in ("ms", "fs") else [1]
+        hs = rc["horizons"] if k in main else [1]
         for h in hs:
-            boot = B if k in ("ms", "fs", "bw", "hjtz") else 0
+            boot = B if k in main + ["bw", "hjtz"] else 0
             ins.append({"pred": k, "window": "paper", **pr.insample(r, z, h, a, b, boot_reps=boot, seed=seed)})
     # update-note window, authors' index and ours
-    for k in ("ms", "fs"):
+    for k in main:
         z = ix.standardise_full(preds[k], ua, ub)
         for h in (1, 3, 6, 12):
             ins.append({"pred": k, "window": "update", **pr.insample(r, z, h, ua, ub)})
@@ -68,7 +80,7 @@ def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, pls: pd.Serie
 
     # ------------------------------------------------ regime R2 (Table 4B)
     reg = []
-    for k in ("ms", "fs"):
+    for k in main:
         z = ix.standardise_full(preds[k], a, b)
         hi = (z > z.loc[a:b].median()).astype(int).shift(1)      # previous month above the full-sample median
         rr = pr.r2_by_regime(r, z, rec, a, b)
@@ -93,7 +105,7 @@ def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, pls: pd.Serie
                         f"sharpe_bench_{c}": st["sharpe_bench"]})
         oos.append(row)
     # update-note window, h = 1, 3, 6, 12
-    for k in ("ms", "fs"):
+    for k in main:
         for h in (1, 3, 6, 12):
             fc = pr.oos_forecasts(r, preds[k], h, ua, rc["update_note_oos_start"], ub)
             recm = rec.reindex(fc.index + 1).values == 1
@@ -105,7 +117,10 @@ def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, pls: pd.Serie
     market_sharpe = float(rx.mean() / rx.std())
 
     # ------------------------------------------------ correlations (Table 1 analogues)
-    cdf = pd.concat({"ms": jlmz, "fs": I["fs"], "fs_noSB": I["fs_noSB"], "bw": bw["bw"], "hjtz": pls}, axis=1)
+    cd = {"ms": jlmz, "fs": I["fs"], "fs_noSB": I["fs_noSB"], "bw": bw["bw"], "hjtz": pls}
+    if fs_sel is not None:
+        cd["fs_sel"] = I["fs_sel"]
+    cdf = pd.concat(cd, axis=1)
     corr = {"paper": cdf.loc[a:b].corr(), "update": cdf.loc[ua:ub].corr()}
 
     # ------------------------------------------------ pre-registered fidelity criterion (c)
@@ -113,7 +128,14 @@ def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, pls: pd.Serie
     alpha_c = cfg["success_criteria"]["alpha_fidelity"]
     crit_c = {"criterion": "fidelity", "r2os": float(f["r2os"]), "cw": float(f["cw"]), "cw_p": float(f["cw_p"]),
               "threshold_p": alpha_c, "met": bool(f["r2os"] > 0 and f["cw_p"] < alpha_c),
-              "window": f"{rc['oos_start']} to {rc['oos_end']}", "n": int(f["n"])}
+              "window": f"{rc['oos_start']} to {rc['oos_end']}", "n": int(f["n"]), "index": "fs (pre-registered)"}
+    crit_rerun = None
+    if fs_sel is not None:
+        g = oos[(oos.pred == "fs_sel") & (oos.window == "paper")].iloc[0]
+        crit_rerun = {"criterion": "fidelity rerun with the variant chosen by correlation with the authors' index "
+                      "(post hoc, run once)", "r2os": float(g["r2os"]), "cw": float(g["cw"]), "cw_p": float(g["cw_p"]),
+                      "threshold_p": alpha_c, "met": bool(g["r2os"] > 0 and g["cw_p"] < alpha_c),
+                      "window": crit_c["window"], "n": int(g["n"])}
     # ------------------------------------------------ sample counts (deviations table)
     win = filings[(filings["ym"] >= pd.Period(a, "M")) & (filings["ym"] <= pd.Period(b, "M"))]
     mk = win[~win["ffind"].isin(cfg["data"]["exclude_ffind_market"])]
@@ -123,4 +145,4 @@ def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, pls: pd.Serie
               "words_10q": float(mk.loc[~mk["is_10k"], "n_words"].mean()),
               "min_4m": int(I["n_filings_4m"].loc[a:b].min())}
     return {"indices": I, "insample": ins, "regimes": reg, "oos": oos, "forecasts": fcs, "corr": corr,
-            "market_sharpe": market_sharpe, "criterion_c": crit_c, "counts": counts}
+            "market_sharpe": market_sharpe, "criterion_c": crit_c, "criterion_c_rerun": crit_rerun, "counts": counts}

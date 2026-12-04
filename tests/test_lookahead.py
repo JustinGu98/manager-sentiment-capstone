@@ -117,3 +117,43 @@ def test_timing_weights_use_past_data_only():
     wb = tm.allocate(fb["f_model"], _shock_series(r), rf, 5, 0, 1.5, 60)["w"]
     # the weight held over month t+1 is chosen at the end of t: weights held in months <= T+1 must not change
     assert np.allclose(wa.loc[:str(T + 1)], wb.loc[:str(T + 1)])
+
+
+def _mixed_forms(f, seed=3):
+    rng = np.random.default_rng(seed)
+    g = f.copy()
+    g["is_10k"] = rng.random(len(g)) < 0.25
+    g["form"] = np.where(g["is_10k"], "10-K", "10-Q")
+    g.loc[g["is_10k"], "n_pos"] += (g.loc[g["is_10k"], "n_words"] * 0.002).astype(int)   # annual forms sound happier
+    return g
+
+
+@pytest.mark.parametrize("by", [None, "ffind"])
+def test_seasonal_adjustment_is_causal(by):
+    """Form-type adjusted tone of filings dated T or earlier, and the adjusted index, ignore later filings."""
+    f = _mixed_forms(_filings())
+    g = _shock_filings(f)
+    g.loc[g["ym"] > T, "is_10k"] = ~g.loc[g["ym"] > T, "is_10k"]          # also flip later form types
+    fb = ix.form_gap(f, MONTHS)["all"]
+    a = ix.seasonal_adjust(f, MONTHS, by, fallback=fb)
+    b = ix.seasonal_adjust(g, MONTHS, by, fallback=ix.form_gap(g, MONTHS)["all"])
+    early = f["ym"] <= T
+    np.testing.assert_allclose(a[early].values, b.iloc[:len(f)][early].values, equal_nan=True)
+    f2, g2 = f.assign(adj=a), g.assign(adj=b)
+    _same_up_to_T(ix.pooled_ma(f2, MONTHS, 4, "adj", by=by), ix.pooled_ma(g2, MONTHS, 4, "adj", by=by))
+
+
+def test_seasonal_gap_excludes_own_month():
+    """The gap applied in month t uses filings dated t-36..t-1 only: changing month-t filings leaves gap_t."""
+    f = _mixed_forms(_filings())
+    g = f.copy()
+    g.loc[g["ym"] == T, "n_pos"] = 0
+    pd.testing.assert_series_equal(ix.form_gap(f, MONTHS)["all"].loc[:str(T)], ix.form_gap(g, MONTHS)["all"].loc[:str(T)])
+
+
+def test_detrend_min_obs_causal():
+    rng = np.random.default_rng(5)
+    x = pd.DataFrame(rng.normal(size=(len(MONTHS), 3)), index=MONTHS)
+    x.iloc[100:110, 0] = np.nan
+    _same_up_to_T(ix.detrend(x, 36, 12, 24), ix.detrend(_shock_series(x), 36, 12, 24))
+    assert ix.detrend(x, 36, 12, 24).iloc[115:146, 0].notna().all()     # a 10-month gap no longer blanks 36 months

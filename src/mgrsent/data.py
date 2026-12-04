@@ -188,10 +188,10 @@ def load_jlmz(raw_dir: Path) -> pd.Series:
 # ---------------------------------------------------------------- SRAF filings
 def load_filings(raw_dir: Path, forms: list[str], cache: Path | None = None) -> pd.DataFrame:
     """Original 10-K/10-Q filings (form types in `forms`) from the SRAF 10X Summaries, one row per accession
-    number (co-registrant duplicates dropped), N_Words > 0. Columns: cik, ym (filing month), date, form, ffind,
+    number (co-registrant duplicates dropped), N_Words > 0. Columns: cik, acc, ym (filing month), date, form, ffind,
     sic, n_words, n_pos, n_neg, is_10k."""
     src = raw_dir / SOURCES["sraf_10x"][0]
-    key = hashlib.sha256((sha256(src) + "|".join(forms)).encode()).hexdigest()[:16]
+    key = hashlib.sha256((sha256(src) + "|".join(forms) + "|v2").encode()).hexdigest()[:16]
     if cache is not None:
         cp = cache / f"filings_{key}.pkl"
         if cp.exists():
@@ -201,7 +201,7 @@ def load_filings(raw_dir: Path, forms: list[str], cache: Path | None = None) -> 
     df = df[df["FORM_TYPE"].isin(forms) & (df["N_Words"] > 0)]
     df = df.sort_values(["FILING_DATE", "ACC_NUM", "CIK"]).drop_duplicates("ACC_NUM", keep="first")
     date = pd.to_datetime(df["FILING_DATE"].astype(str), format="%Y%m%d")
-    out = pd.DataFrame({"cik": df["CIK"].values, "date": date.values, "ym": date.dt.to_period("M").values,
+    out = pd.DataFrame({"cik": df["CIK"].values, "acc": df["ACC_NUM"].values, "date": date.values, "ym": date.dt.to_period("M").values,
                         "form": df["FORM_TYPE"].values, "ffind": df["FFInd"].values, "sic": df["SIC"].values,
                         "n_words": df["N_Words"].values, "n_pos": df["N_Positive"].values,
                         "n_neg": df["N_Negative"].values})
