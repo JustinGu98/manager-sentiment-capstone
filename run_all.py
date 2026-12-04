@@ -181,6 +181,9 @@ def macros_phase1(M: rp.Macros, res: dict, cfg: dict):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--refresh", action="store_true")
+    ap.add_argument("--phase2", action="store_true",
+                    help="also run Phase 2 (long sample, industry panel, rotation, ML); gated on Justin's approval "
+                         "of the Phase 1 fidelity result")
     args = ap.parse_args()
     out = ROOT / "results"
     for d in (out, out / "tables", out / "figures", out / "cache"):
@@ -227,6 +230,22 @@ def main():
     detr = ix.detrend(res["indices"]["fs_sa"].loc["1997-01":], ic["detrend_months"], ic["detrend_min_sd_obs"],
                       ic["detrend_min_obs"])
     rp.fig_indices(res, jlmz, bw, detr, out / "figures" / "fig_indices.pdf")
+
+    # ------------------------------------------------ Phase 2 (only with --phase2)
+    if args.phase2:
+        from mgrsent import phase2
+        p2 = phase2.run(filings, data.load_ff48(raw), data.load_factors(raw), gw, cfg)
+        for k in ("market", "panel", "rotation", "ml"):
+            p2[k].to_csv(out / f"phase2_{k}.csv", index=False)
+        p2["market_index"].to_csv(out / "phase2_market_index.csv", index_label="month")
+        for k, v in p2["industry_index"].items():
+            v.to_csv(out / f"phase2_industry_{k}.csv", index_label="month")
+        pd.concat({k: v for k, v in p2["ml_tuning"].items()}, names=["model", "i"]).to_csv(out / "phase2_ml_tuning.csv")
+        crit = json.loads((out / "criteria.json").read_text())
+        crit.update({"primary_statistical": p2["criterion_a"], "economic": p2["criterion_b"]})
+        (out / "criteria.json").write_text(json.dumps(crit, indent=2) + "\n")
+        log.info("Criterion (a): %s", p2["criterion_a"])
+        log.info("Criterion (b): %s", p2["criterion_b"])
 
     M = rp.Macros()
     macros_phase1(M, res, cfg)

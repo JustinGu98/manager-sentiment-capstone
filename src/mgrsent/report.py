@@ -119,7 +119,7 @@ def table_fidelity_variants(fid: dict, path: Path):
            "current": "Current", "lm2011": "LM 2011", "with_sb": "Yes", "without_sb": "No",
            "ff48_ex_fin_util": "FF48 ex fin./util.", "operating": "Operating"}
     L = [r"\begin{tabular}{llllrrrr}", r"\toprule",
-         r"Text & Word lists & SB forms & Universe & Filings & Words 10-K / 10-Q & $\rho$ 2003--14 & $\rho$ 2015--17 \\",
+         r"Text & Word lists & SB forms & Universe & Filings & Dict.\ words 10-K / 10-Q & $\rho$ 2003 to 2014 & $\rho$ 2015 to 2017 \\",
          r"\midrule"]
     sel = T[T["selectable"]].sort_values("corr_sel", ascending=False)
     for _, r in sel.iterrows():
