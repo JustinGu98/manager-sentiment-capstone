@@ -53,7 +53,19 @@ index:
   # approved decision 2: long-sample and panel predictor = tone minus its trailing 36-month mean (months t-35..t),
   # within each industry for the panel, divided by the expanding sd of that deviation (min detrend_min_sd_obs)
   detrend_months: 36
+  detrend_min_obs: 24                    # approved 2026-12-04: at least 24 of the 36 months for the trailing mean
   detrend_min_sd_obs: 12
+  # Form-type seasonal adjustment (decided 2026-12-04, before any Phase 2 out-of-sample run; Justin's instruction).
+  # Each annual-form filing's tone is reduced by gap_t = mean tone of annual-form filings minus mean tone of
+  # quarterly-form filings, both over filings dated t-36..t-1 (strictly before the filing month) in the same
+  # aggregation unit (market universe, or the industry for the panel). An industry with fewer than
+  # seasonal_min_filings annual or quarterly filings in that window uses the market gap. Quarterly-form filings are
+  # unchanged, so the adjusted index is measured in 10-Q-equivalent tone. Used for all Phase 2 and 3 indices.
+  seasonal_adjust: form_type
+  seasonal_window: 36
+  seasonal_min_filings: 20
+  annual_forms: ["10-K", "10-K405", "10-KT", "10KT405", "10KSB", "10KSB40"]
+  quarterly_forms: ["10-Q", "10-QT", "10QSB"]
   long_predictor: detrended              # robustness: level (recursively standardised)
 
 # ---------------------------------------------------------------- Phase 1: fidelity (paper window)
@@ -70,6 +82,26 @@ replication:
   update_note_oos_start: "2007-01"
   calls_component: none                  # approved decision 8: no FactSet
   wild_bootstrap_reps: 2000
+
+# ---------------------------------------------------------------- Phase 1 fidelity fix (Justin, 2026-12-04)
+# Variants of the filings-only index, fixed before any correlation was computed. Selection uses ONLY the correlation
+# of the variant's monthly level with the authors' published index over 2003:01-2014:12; return predictability is
+# never computed for a candidate before selection. Every variant and its correlation is reported (annex table).
+# Selectable grid (consistent with the paper's description; tone = (pos - neg) / dictionary words, equal-weighted,
+# trailing 4-month pooled mean, FF48 ex financials and utilities):
+fidelity_variants:
+  text: [sraf_summary, whole, main, mdna]   # SRAF summary counts; our counts of the cleaned filing: whole (incl.
+                                            # exhibits), main document (exhibits removed, as the paper), MD&A only
+  dictionary: [current, lm2011]             # lm2011 = words flagged 2009 or 2011, plus words removed in 2020
+                                            # (sraf_summary only exists with the current lists)
+  forms: [with_sb, without_sb]
+  universe: [ff48_ex_fin_util, operating]   # operating: also drop SIC -99 and 9990-9999, and filings with
+  operating_min_words: 2000                 # fewer than 2,000 dictionary words
+  mdna_min_words: 250
+  selection_window: ["2003-01", "2014-12"]
+  validation_window: ["2015-01", "2017-12"]   # reported, not used for selection
+  # Diagnostics, reported but not selectable (inconsistent with the paper's description or not real-time):
+  # centred moving average, (pos-neg)/(pos+neg), negation-adjusted positives, winsorised firm tone.
 
 # ---------------------------------------------------------------- Phase 2/3: long sample and panel
 extension:
