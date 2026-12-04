@@ -11,7 +11,7 @@ paper's dictionary approach?**
 
 | Phase | Content | Status |
 |---|---|---|
-| 0 | Paper design, data feasibility, power, proposed criteria (`docs/phase0_paper_and_data.md`) | Done, awaiting approval |
+| 0 | Paper design, data feasibility, power, criteria (`docs/phase0_paper_and_data.md`) | Done, approved 2026-12-04 |
 | 1 | Faithful replication over 2003-2014, fidelity and deviations tables | Not started |
 | 2 | Long sample (1997-2025), 48-industry panel, ML forecast combinations, FinBERT tone index | Not started |
 | 3 | Market timing, industry rotation, subperiods, robustness | Not started |

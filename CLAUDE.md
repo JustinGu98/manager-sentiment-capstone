@@ -9,6 +9,15 @@ Conventions follow ~/Desktop/storm-capstone and ~/Desktop/climate-hedge-capstone
 run_all.py, tests/, numbers.tex with letters-only macro names, LaTeX manuscript with helvet, navy colours, natbib).
 Never modify those repos. Environment: the existing conda env `storm`; add new packages to requirements.txt.
 
+## Approved Phase 0 decisions (2026-12-04)
+* Criteria (a) industry panel, (b) industry rotation vs FF5 + momentum, (c) fidelity 2007-2014, as in config.yaml.
+* Long-sample predictor: tone minus its trailing 36-month mean (within industry), / expanding sd; level = robustness.
+* OOS start 2005:01. Forms: 10-K/10-Q incl. 10-KSB/10-QSB, originals only. Panel: all 48 industries, >= 10 filings
+  per 4-month window. Rotation: long bottom quintile, short top quintile, equal weights.
+* FinBERT-tone on 30 MD&A per month; SEC User-Agent from `.env` (SEC_USER_AGENT) only.
+* No FactSet, no calls component. The authors' published index (2003-2017) is the exact fidelity benchmark.
+* Scope cuts: no firm-level or characteristic-portfolio tests, no earnings/investment channels, no MCS/CBC/FEARS.
+
 ## Workflow and approvals
 * Phases: 0 paper and data, 1 faithful replication, 2 extensions, 3 economic value and robustness, 4 manuscript.
   Stop after Phases 0, 1 and 3 and report to Justin before going on.

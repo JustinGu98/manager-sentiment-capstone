@@ -323,7 +323,13 @@ variance, as in the paper; costs 10 bp main, 0, 25 and the paper's 50 bp reporte
 
 ---------------------------------------------------------------------------------------------------------------
 
-## 7. Decisions for you
+## 7. Decisions (all approved by Justin on 2026-12-04)
+
+Approved as proposed, with these specifications: (2) the 36-month detrending is applied within each industry for the panel;
+(7) the SEC User-Agent contact is Justin's IE student email, kept only in the gitignored `.env`; (8) no FactSet and no
+conference-call component; the authors' published index is the exact fidelity benchmark (run the paper's market-level
+tests with their index first, then our filings-only index over the same window).
+
 
 1. **Criteria (a)-(c)** as written in Section 4, including the "all three" rule in (a) and the alpha-bootstrap rule in (b).
 2. **Long-sample predictor**: trailing 36-month detrended sentiment (recommended) vs the paper's level.
