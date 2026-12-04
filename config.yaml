@@ -49,7 +49,7 @@ index:
   ma_months: 4                           # trailing, count-weighted (= pooled mean over t-3..t)
   weighting: equal                       # robustness: by N_Words (no market values without CRSP)
   industry_min_filings: 10               # approved decision 5: per industry per 4-month window, else missing
-  industries: all48                      # approved decision 5: financials and utilities included in the panel
+  industries: all48                      # approved decision 5; superseded for Phase 2/3 by phase2.exclude_sic below
   # approved decision 2: long-sample and panel predictor = tone minus its trailing 36-month mean (months t-35..t),
   # within each industry for the panel, divided by the expanding sd of that deviation (min detrend_min_sd_obs)
   detrend_months: 36
@@ -103,6 +103,21 @@ fidelity_variants:
   # Diagnostics, reported but not selectable (inconsistent with the paper's description or not real-time):
   # centred moving average, (pos-neg)/(pos+neg), negation-adjusted positives, winsorised firm tone.
 
+# ---------------------------------------------------------------- Phase 2/3 decisions (Justin, 2026-12-04, after
+# approving the fidelity result; committed before any Phase 2 out-of-sample run)
+phase2:
+  # Text base: the fidelity variant chosen by correlation with the authors' index only (commit 95bbe03):
+  # main document without exhibits, current LM lists, SB forms included, operating filers
+  # (valid SIC, not 9990-9999, at least operating_min_words SRAF dictionary words). Robustness: SRAF summary counts.
+  text_base: main|current|with_sb|operating
+  text_base_robust: sraf_summary|current|with_sb|operating
+  text_range: ["19930101", "20251231"]    # filings counted from the archives (seasonal gap needs 36 prior months)
+  # Following the paper (p. 129: financial and utility firms excluded), filings with these header SICs are dropped
+  # from every Phase 2/3 index (market, industry, LM sample). Phase 1 tables are unchanged (approved as they stand).
+  # Industries left without an index drop out of the panel and the rotation; the count is reported.
+  exclude_sic: [[4900, 4999], [6000, 6999]]
+  sentiment_feature: detrended            # ML feature (as configured); the level version is a robustness run only
+
 # ---------------------------------------------------------------- Phase 2/3: long sample and panel
 extension:
   index_start: "1997-01"                 # first full EDGAR year
@@ -153,3 +168,5 @@ lm:
   end: "2025-12"
   sec_rate_per_s: 5
   sec_user_agent_env: SEC_USER_AGENT     # read from the gitignored .env only (Justin's IE email); never committed
+  text_source: sraf_cleaned              # decision 2026-12-04: MD&A from the local SRAF cleaned archives (1993-2025);
+                                         # no SEC requests

@@ -28,6 +28,15 @@ Never modify those repos. Environment: the existing conda env `storm`; add new p
 * Detrending: trailing 36-month mean needs at least 24 of 36 months.
 * The paper's market Sharpe of -0.02 "appears to be mislabelled" (it matches the historical-mean strategy).
 
+## Decisions after the fidelity fix (2026-12-04, before any Phase 2 out-of-sample run)
+* Fidelity result approved as it stands: criterion (c) not met (pre-registered p 0.235; post hoc rerun p 0.110).
+  Report both, and that the authors' own index reproduces the paper's OOS result with our method. No more index tuning.
+* Phase 2/3 text base: chosen main-document variant (config `phase2.text_base`); SRAF summary counts = robustness.
+* Phase 2/3 indices exclude SIC 4900-4999 and 6000-6999 (paper p. 129); industries left without an index drop out.
+* FinBERT MD&A from the local SRAF cleaned archives 1993-2025; no SEC requests.
+* ML sentiment feature: detrended index only; level = robustness run.
+* After verification and rebuild: run Phases 2 and 3, then stop with a summary against every pre-registered criterion.
+
 ## Workflow and approvals
 * Phases: 0 paper and data, 1 faithful replication, 2 extensions, 3 economic value and robustness, 4 manuscript.
   Stop after Phases 0, 1 and 3 and report to Justin before going on.
