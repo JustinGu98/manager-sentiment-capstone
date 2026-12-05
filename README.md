@@ -13,8 +13,8 @@ paper's dictionary approach?**
 |---|---|---|
 | 0 | Paper design, data feasibility, power, criteria (`docs/phase0_paper_and_data.md`) | Done, approved 2026-12-04 |
 | 1 | Faithful replication over 2003-2014: authors' published index first, then our filings-only index; fidelity and deviations tables (`results/tables/`) | Done. Pre-registered fidelity criterion (c) not met. Fidelity fix after review: index variants chosen only by correlation with the authors' index (annex `tables/fidelity_variants.tex`), fidelity test rerun once (post hoc): not met either (`results/criteria.json`); form-type seasonal adjustment fixed before Phase 2. Awaiting review |
-| 2 | Long sample (1997-2025), 48-industry panel, ML forecast combinations, FinBERT tone index | Code and tests ready (`src/mgrsent/panel.py`, `ml.py`, `lm_tone.py`, `phase2.py`); not run (`run_all.py --phase2`, gated on approval) |
-| 3 | Market timing, industry rotation, subperiods, robustness | Not started |
+| 2 | Long sample (1997-2025), 43-industry panel (financial and utility SICs excluded), ML forecast combinations, FinBERT tone index | Done (`run_all.py --phase2`, about 2 h). Criteria (a) and (b) not met (`results/criteria.json`) |
+| 3 | Market timing, industry rotation, subperiods, robustness | Done (`results/phase3_*.csv`), awaiting review |
 | 4 | Manuscript | Not started |
 
 ## Data

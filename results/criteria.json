@@ -20,5 +20,40 @@
     "window": "2007-01 to 2014-12",
     "n": 96
   },
-  "fidelity_variant_selected": "main|current|with_sb|operating"
+  "fidelity_variant_selected": "main|current|with_sb|operating",
+  "primary_statistical": {
+    "r2os": 0.0010645037299071847,
+    "cw": 0.9723877067245771,
+    "cw_p": 0.16542885268254348,
+    "slope_full": -0.1637532985630976,
+    "slope_t_cluster": -0.8261691110517024,
+    "threshold_p": 0.05,
+    "met": false,
+    "n": 10535,
+    "n_months": 253,
+    "n_industries": 43,
+    "window": "2005-01 to 2026-01"
+  },
+  "economic": {
+    "sharpe_net": -0.04651073641884478,
+    "alpha_net": -0.0816831457745905,
+    "alpha_t_nw": -0.4800759906743994,
+    "alpha_p_boot": 0.6422,
+    "threshold_p": 0.05,
+    "cost_bp": 10,
+    "met": false,
+    "n": 253,
+    "window": "2005-01 to 2026-01"
+  },
+  "industries": {
+    "with_index": 43,
+    "dropped": [
+      31,
+      44,
+      45,
+      46,
+      47
+    ],
+    "median_per_month": 42.0
+  }
 }

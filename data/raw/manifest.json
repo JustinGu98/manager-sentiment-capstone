@@ -84,6 +84,14 @@
     "sha256": "a3e847b450a2842fd7ee4e1f24025256f68721d32052879d51cb5e1bdd92878f",
     "url": "https://drive.usercontent.google.com/download?id=1nNoON97aL_6e9jZYZ38lUs-EO4kuMiCj&export=download&confirm=t"
   },
+  "sraf_cleaned_1993_2000": {
+    "bytes": 9054727765,
+    "downloaded": "2026-12-05",
+    "file": "sraf/cleaned/10-X_C_1993-2000.zip",
+    "note": "SRAF Stage One cleaned 10-X texts (folder 10-X_C_Zip); not in git; downloaded manually in a browser; size matches the Drive listing; CRC of every member checked",
+    "sha256": "a7579d67d57489c1127b442647d04ff95c637a51011c9f951ec9fcb26c958f1e",
+    "url": "https://drive.usercontent.google.com/download?id=1CLET39VK4DjyGmKUz9_I1E9BUD2GOLUG&export=download&confirm=t"
+  },
   "sraf_cleaned_2001_2005": {
     "bytes": 9937949309,
     "downloaded": "2026-12-04",
@@ -115,6 +123,46 @@
     "note": "SRAF Stage One cleaned 10-X texts (folder 10-X_C_Zip); not in git; manual download, Google Drive quota may apply",
     "sha256": "36412557c31310724feb065d2f0515b77ea3bbd74bb25f5d6d94dcaf31610da3",
     "url": "https://drive.usercontent.google.com/download?id=1BvlAoRE3Ls53c515s4Fv8scUFoyc14C8&export=download&confirm=t"
+  },
+  "sraf_cleaned_2021": {
+    "bytes": 1689814361,
+    "downloaded": "2026-12-05",
+    "file": "sraf/cleaned/10-X_C_2021.zip",
+    "note": "SRAF Stage One cleaned 10-X texts (folder 10-X_C_Zip); not in git; downloaded manually in a browser; size matches the Drive listing; CRC of every member checked",
+    "sha256": "22e3a377f0ccdf10385ecf492ebd1a11aeeecebcb1bcf46fad995174749276f2",
+    "url": "https://drive.usercontent.google.com/download?id=1BvzAcK9RF6F5CVrOKt15yuSR5reXTL49&export=download&confirm=t"
+  },
+  "sraf_cleaned_2022": {
+    "bytes": 1867200969,
+    "downloaded": "2026-12-05",
+    "file": "sraf/cleaned/10-X_C_2022.zip",
+    "note": "SRAF Stage One cleaned 10-X texts (folder 10-X_C_Zip); not in git; downloaded manually in a browser; size matches the Drive listing; CRC of every member checked",
+    "sha256": "68181e5256d63eb09e505d66c764a0ea89168f19f53adf6c9feb5d7cbafa0a99",
+    "url": "https://drive.usercontent.google.com/download?id=1FmTofqj5NIV3rFvHsgxt6yVBjjGpFZpo&export=download&confirm=t"
+  },
+  "sraf_cleaned_2023": {
+    "bytes": 1779471869,
+    "downloaded": "2026-12-05",
+    "file": "sraf/cleaned/10-X_C_2023.zip",
+    "note": "SRAF Stage One cleaned 10-X texts (folder 10-X_C_Zip); not in git; downloaded manually in a browser; size matches the Drive listing; CRC of every member checked",
+    "sha256": "7a1aa49ce65586c2e1d678895129a124144ca8d4590351dea9b72a99865bd248",
+    "url": "https://drive.usercontent.google.com/download?id=1qmSkdYeuuZAcsZ_xMNK2lGK8fgihQQsc&export=download&confirm=t"
+  },
+  "sraf_cleaned_2024": {
+    "bytes": 1690174496,
+    "downloaded": "2026-12-05",
+    "file": "sraf/cleaned/10-X_C_2024.zip",
+    "note": "SRAF Stage One cleaned 10-X texts (folder 10-X_C_Zip); not in git; downloaded manually in a browser; size matches the Drive listing; CRC of every member checked",
+    "sha256": "0a1a6b11724cbddc9042cd401c34f3166c62f7388935547b16828aca3760aaab",
+    "url": "https://drive.usercontent.google.com/download?id=1sZTegPkyQhxNI58YLJHvp5CfHmRCPCTh&export=download&confirm=t"
+  },
+  "sraf_cleaned_2025": {
+    "bytes": 1617110085,
+    "downloaded": "2026-12-05",
+    "file": "sraf/cleaned/10-X_C_2025.zip",
+    "note": "SRAF Stage One cleaned 10-X texts (folder 10-X_C_Zip); not in git; downloaded manually in a browser; size matches the Drive listing; CRC of every member checked",
+    "sha256": "4bc36474c7cb7b57ebfc00c1aad3d28d0a56a79805d46046cf4580ee930389d0",
+    "url": "https://drive.usercontent.google.com/download?id=1y2ggcG3uWLbQ4ARtGPkUunftJRZ2DuBK&export=download&confirm=t"
   },
   "text_counts_2001_2005": {
     "bytes": 4515705,

@@ -1,0 +1,13 @@
+{
+  "n_docs": 10440,
+  "corr_doc_finbert_lm_same_mdna": 0.5885101562775613,
+  "corr_doc_finbert_main": 0.28843377882374505,
+  "corr_doc_lm_mdna_main": 0.5078830910682932,
+  "corr_index_finbert_lm": 0.68678239788633,
+  "corr_index_finbert_full_market": 0.43184786748249887,
+  "dm_finbert_vs_lm": {
+    "dm": 1.3653616777190924,
+    "p_two_sided": 0.1721394023744811,
+    "n": 253
+  }
+}
