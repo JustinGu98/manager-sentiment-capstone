@@ -35,6 +35,8 @@ def load(out: Path) -> dict:
     R = {f: pd.read_csv(out / f"{f}.csv") for f in FILES}
     R["criteria"] = json.loads((out / "criteria.json").read_text())
     R["lm_validation"] = json.loads((out / "phase2_lm_validation.json").read_text())
+    f = out / "phase1_posthoc_post_publication.csv"
+    R["phase1_posthoc_post_publication"] = pd.read_csv(f) if f.exists() else None
     return R
 
 
@@ -215,6 +217,13 @@ def table_subperiods(R: dict, cfg: dict, path: Path):
     for _, r in g.iterrows():
         L.append(f"{r['regime'].capitalize()} & {int(r['n_months'])} & {num(r['market_r2os'], 2, True)} & & & "
                  f"{num(r['panel_r2os'], 2, True)} & & {num(r['rot_sharpe'], 3)} & {num(r['rot_mean'])} \\\\")
+    pp = R.get("phase1_posthoc_post_publication")
+    if pp is not None:
+        r = pp.iloc[0]
+        L += [r"\midrule", r"\multicolumn{9}{l}{\textit{C. Post hoc, not pre-registered: the authors' published "
+              r"index after the paper's sample}} \\",
+              f"{r['first_target'].replace('-', ':')} to {r['last_target'].replace('-', ':')} & {int(r['n'])} & "
+              f"{num(r['r2os'], 2, True)} & {p3(r['cw_p'])} & & & & & \\\\"]
     L += [r"\bottomrule", r"\end{tabular}"]
     path.write_text("\n".join(L) + "\n")
 
@@ -256,7 +265,7 @@ def _csse(df: pd.DataFrame) -> pd.Series:
 
 def fig_oos(R: dict, out: Path, path: Path, bw: pd.DataFrame):
     p1 = pd.read_csv(out / "phase1_forecasts.csv")
-    fig, ax = plt.subplots(2, 1, figsize=(7, 6.2))
+    fig, ax = plt.subplots(2, 1, figsize=(7, 6.6))
     _shade(ax[0], bw["recess"].loc["2007-01":"2014-12"])
     for k, lab, col, ls in (("ms", "Authors' published index", NAVY, "-"), ("fs", "Our filings index, pre-registered", GREY, "--"),
                             ("fs_sel", "Our filings index, chosen variant (post hoc)", MID, "-")):
@@ -265,7 +274,7 @@ def fig_oos(R: dict, out: Path, path: Path, bw: pd.DataFrame):
     ax[0].axhline(0, color=GREY, lw=0.4)
     ax[0].set_title("A. Paper window, 2007 to 2014 (market excess return)", loc="left", color=NAVY, fontsize=9)
     ax[0].set_ylabel("Cumulative SSE difference")
-    ax[0].legend(loc="upper left", fontsize=7)
+    ax[0].legend(loc="upper center", bbox_to_anchor=(0.5, -0.11), ncol=3, fontsize=7, frameon=False)
     _shade(ax[1], bw["recess"].loc["2005-01":])
     mf = R["phase2_market_forecasts"]
     s = _csse(mf[mf["pred"] == "detrended"])

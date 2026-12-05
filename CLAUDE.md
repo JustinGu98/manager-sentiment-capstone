@@ -52,6 +52,13 @@ Never modify those repos. Environment: the existing conda env `storm`; add new p
   firms in the financial and utility sectors and firms with missing or negative total assets."), so our exclusion
   is not a deviation and the wording stays.
 
+## Manuscript review (2026-12-05)
+* Post hoc test of the authors' index over 2015:01-2017:12 (annex Table A5 panel C, one sentence in 3.5).
+* No post-publication-decay claims: the design cannot separate decay from measurement (filings index fails in
+  2008-2014); the post hoc test is the only direct evidence.
+* AI Act wording quotes Annex III point 5(b) and 5(c) from the Official Journal text (OJ L, 12.7.2024, p. 127).
+* Final gate: from-scratch rerun, `results/reproducibility_check.csv` (scripts/reproducibility_check.py).
+
 ## Workflow and approvals
 * Phases: 0 paper and data, 1 faithful replication, 2 extensions, 3 economic value and robustness, 4 manuscript.
   Stop after Phases 0, 1 and 3 and report to Justin before going on.

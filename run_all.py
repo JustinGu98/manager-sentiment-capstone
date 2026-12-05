@@ -47,6 +47,23 @@ def pct(x, d=2):
     return rp.num(x, d, pct=True)
 
 
+def preregistration_commit() -> tuple[str, str]:
+    """The first commit from which the success_criteria block of config.yaml is identical to the current one
+    (short hash, commit date). Read from git, so the manuscript cites what the history shows."""
+    import subprocess
+    cur = yaml.safe_load((ROOT / "config.yaml").read_text())["success_criteria"]
+    git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    try:
+        revs = git("log", "--reverse", "--format=%h %ad", "--date=format:%-d %B %Y %H:%M", "--", "config.yaml")
+    except (OSError, subprocess.CalledProcessError):
+        return "n/a", "n/a"
+    for line in revs.splitlines():
+        h, d = line.split(" ", 1)
+        if yaml.safe_load(git("show", f"{h}:config.yaml")).get("success_criteria") == cur:
+            return h, d
+    return "n/a", "n/a"
+
+
 def correction_row(out: Path, cfg: dict) -> list[tuple[str, str, str]]:
     """Form-type adjustment and its correction after the Phase 3 review (2026-12-05), before/after values from
     results/phase2_lm_correction.csv (written by the --phase2 run)."""
@@ -60,14 +77,15 @@ def correction_row(out: Path, cfg: dict) -> list[tuple[str, str, str]]:
                      for k, v in lab.items())
     r = d.iloc[0]
     sc = cfg["index"]
-    return [("Form-type adjustment (Phases 2 and 3)", "None.",
-             f"Annual-form tone minus the trailing {sc['seasonal_window']}-month annual-minus-quarterly gap, decided "
-             "before any Phase 2 out-of-sample run. Corrected after the Phase 3 review: while no gap existed, every "
-             "filing's tone was missing and counted as zero in the pooled mean; now quarterly filings keep their "
-             "tone and annual filings without a gap are left out. Only the MD\\&A-sample indices change "
-             f"({int(r['months_changed'])} months, {r['first_changed'].replace('-', ':')} to "
-             f"{r['last_changed'].replace('-', ':')}); the market and industry indices and criteria (a) and (b) "
-             f"are unchanged. $R^2_{{OS}}$ (Clark-West $p$), before $\\to$ after: {vals}.")]
+    return [("Form-type adjustment (long sample)", "None.",
+             f"Annual-form tone minus the trailing {sc['seasonal_window']}-month annual-minus-quarterly gap. "
+             "Corrected after review: while no gap existed, every filing's tone was missing and counted as zero; "
+             "now quarterly filings keep their tone and annual filings without a gap are left out. Only the "
+             f"MD\\&A-sample indices change ({int(r['months_changed'])} months, "
+             f"{r['first_changed'].replace('-', ':')} to {r['last_changed'].replace('-', ':')}); the market and "
+             "industry indices and criteria (a) and (b) are unchanged against the run before the correction "
+             "(\\texttt{results/reproducibility\\_check.csv}). $R^2_{OS}$ ($p$), before $\\to$ after: "
+             f"{vals}.")]
 
 
 def deviations(res: dict, cfg: dict, fid: dict) -> list[tuple[str, str, str]]:
@@ -82,9 +100,10 @@ def deviations(res: dict, cfg: dict, fid: dict) -> list[tuple[str, str, str]]:
          "weights). Our code reproduces the update note with it: $h=1$ slope "
          f"{rp.num(u1['beta'])} (note: {rp.num(P.UPDATE_RC[1][2])}), $R^2$ {pct(u1['r2'])}\\% "
          f"({rp.num(P.UPDATE_RC[1][4])}\\%), $R^2_{{OS}}$ {pct(uo['r2os'])}\\% ({rp.num(P.UPDATE_OOS[1][0])}\\%). "
-         "It is the exact fidelity benchmark (approved decision 8)."),
+         "It is the fidelity benchmark, as the article's own index is not published."),
         ("Conference calls", "Factiva FD Wire, 113,570 calls, 5,859 firms; $S^{CC}$ is half of $S^{MS}$.",
-         "None (approved: no FactSet). Our index is the filings-only analogue of $S^{FS}$ (Table 4A)."),
+         "None: earnings-call transcripts require a commercial licence, so the index uses public filings only. It is "
+         "the filings-only analogue of $S^{FS}$ (the paper's Table 4A)."),
         ("Text and dictionary", "Own parse of full 10-K/10-Q text (Li 2008, 2010), Loughran and McDonald (2011) lists, "
          "tone $=(\\text{pos}-\\text{neg})/\\text{words}$.",
          "SRAF 10X Summaries (Stage One parse of the full filing) with the current LM lists (Master Dictionary "
@@ -103,7 +122,8 @@ def deviations(res: dict, cfg: dict, fid: dict) -> list[tuple[str, str, str]]:
          f"{c['n_ciks']:,} registrants ({c['n_filings_noSB']:,} and {c['n_ciks_noSB']:,} without SB forms). "
          "No Compustat filter; originals only; co-registrant duplicates dropped."),
         ("Form types", "10-K and 10-Q (small-business forms not mentioned).",
-         "10-K, 10-K405, 10-KT and 10-Q, plus 10-KSB and 10-QSB (approved decision 4)."),
+         "10-K, 10-K405, 10-KT and 10-Q, plus 10-KSB and 10-QSB: small firms moved from these forms to 10-K and "
+         "10-Q in 2008 and 2009; omitting them breaks the sample at the crisis."),
         ("Aggregation", "Monthly mean tone, 4-month moving average weighted by filing counts; standardised.",
          "Same, trailing window $t-3$ to $t$ (the paper does not say trailing or centred). Out of sample, slopes are "
          "re-estimated each month; a univariate forecast is unaffected by recursive standardisation."),
@@ -112,7 +132,7 @@ def deviations(res: dict, cfg: dict, fid: dict) -> list[tuple[str, str, str]]:
          f"{rp.num(rp._get(ins, pred='fs', window='paper', h=1)['alpha'])}\\% (paper: {rp.num(P.TABLE2[1][0])}\\%)."),
         ("Benchmarks", "$S^{BW}$ and $S^{HJTZ}$ to 2014 from Guofu Zhou's website.",
          "Current vintages (BW March 2026, HJTZ to 2023), re-estimated on longer samples: their correlation is "
-         f"{rp.num(cr.loc['bw', 'hjtz'])} (paper: {rp.num(P.TABLE1[('bw', 'hjtz')])}). No MCS, CBC or FEARS (approved scope)."),
+         f"{rp.num(cr.loc['bw', 'hjtz'])} (paper: {rp.num(P.TABLE1[('bw', 'hjtz')])}). No criterion uses MCS, CBC or FEARS."),
         ("Inference", "Newey-West $t$ (lags not stated); wild-bootstrap $p$-values (untabulated).",
          f"Newey-West lags $=h$; wild bootstrap of Huang et al.\\ (2015), {cfg['replication']['wild_bootstrap_reps']:,} draws; "
          "$h$-month returns are sums of monthly excess returns inside the window; Clark-West with ordinary "
@@ -256,6 +276,9 @@ def main():
     rp.table_fidelity(res, out / "tables" / "fidelity.tex")
     rp.table_fidelity_update(res, out / "tables" / "fidelity_update.tex")
     rp.table_fidelity_other(res, out / "tables" / "fidelity_other.tex")
+    # post hoc, not pre-registered: the authors' index after the paper's sample (2015:01 to 2017:12)
+    pp = rep.post_publication(gw["mkt_sp"], jlmz, cfg)
+    pd.DataFrame([pp]).to_csv(out / "phase1_posthoc_post_publication.csv", index=False)
     # ------------------------------------------------ Phases 2 and 3 (only with --phase2; about 2 hours)
     if args.phase2:
         from mgrsent import extension
@@ -267,6 +290,15 @@ def main():
     from mgrsent import report_ext
     M = rp.Macros()
     macros_phase1(M, res, cfg, fid)
+    per = lambda s: s.replace("-", ":")
+    M.add("PostPubStart", per(pp["first_target"]))
+    M.add("PostPubEnd", per(pp["last_target"]))
+    M.add("PostPubN", str(pp["n"]))
+    M.add("PostPubRsq", pct(pp["r2os"]))
+    M.add("PostPubCwP", rp.num(pp["cw_p"], 3))
+    commit, date = preregistration_commit()
+    M.add("PreregCommit", f"\\texttt{{{commit}}}")
+    M.add("PreregDate", date)
     ic = cfg["index"]
     detr = ix.detrend(res["indices"]["fs_sa"].loc["1997-01":], ic["detrend_months"], ic["detrend_min_sd_obs"],
                       ic["detrend_min_obs"])

@@ -41,8 +41,11 @@ python run_all.py --phase2            # Phases 1 to 3: results/ CSVs, tables, fi
                                       # cached FinBERT scores; scoring the 10,440 MD&A sections adds about 80 min)
 python run_all.py                     # Phase 1 only; rebuilds the tables, figures and macros of Phases 2 and 3
                                       # from the existing result files
-cd manuscript && latexmk -pdf main.tex
+cd manuscript && latexmk -pdf main.tex   # bibliography style plainnat-hyphen.bst: plainnat with plain hyphens in pages
 sh scripts/wordcount.sh               # body word count on the rendered PDF (needs pypdf)
+python scripts/reproducibility_check.py HEAD 3bb22d4:"pre-correction run"
+                                      # after a fresh run: every results file against the committed results and
+                                      # against the run before the seasonal-adjustment correction (tolerance 1e-10)
 ```
 
 No step sends requests to the SEC: the MD&A text comes from the local SRAF archives (decision of 2026-12-04).
@@ -56,10 +59,24 @@ Hugging Face Hub.
   those filings as zeros. Quarterly filings now keep their raw tone and annual filings without a gap are left out,
   as the approved design says. This changes only the three MD&A-sample indices (FinBERT, dictionary, main
   document), whose sample starts in 1997-01, in their first six months; the main market and industry indices,
-  and hence criteria (a) and (b), are identical (checked to 1e-14). Test:
+  and hence criteria (a) and (b), are unchanged: `results/reproducibility_check.csv` compares a from-scratch rerun
+  with the run before the correction (commit 3bb22d4), and `criteria.json`, the market and industry index files,
+  the panel and the rotation all agree to 1e-10. Test:
   `test_seasonal_adjustment_keeps_quarterly_and_drops_unadjusted_annual`.
+* The deviations table lists this correction with before/after values (`results/phase2_lm_correction.csv`,
+  computed from the saved document scores with the pre-correction formula, kept only for this purpose).
 * Elastic-net convergence is now counted inside the run (fits that stop before the solver tolerance), instead
   of from printed warnings; the settings are unchanged.
+
+### Manuscript review (2026-12-05)
+
+* Post hoc, not pre-registered: the authors' published index over 2015:01 to 2017:12 under the paper-window method
+  (`results/phase1_posthoc_post_publication.csv`, Table A5 panel C). 36 months give the test low power.
+* The manuscript no longer reads the long-sample failure as decay after publication: the filings index also fails
+  within 2008 to 2014, so the design cannot separate decay from measurement error.
+* The pre-registration commit and date in the manuscript are read from git (`run_all.preregistration_commit`):
+  the first commit from which the `success_criteria` block equals the current one (479693e, 2026-12-04 15:48;
+  the first out-of-sample run logged 15:55 the same day).
 
 ## Look-ahead controls
 

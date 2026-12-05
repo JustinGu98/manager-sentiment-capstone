@@ -44,6 +44,20 @@ def build_market_indices(filings: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     return out
 
 
+def post_publication(r: pd.Series, jlmz: pd.Series, cfg: dict) -> dict:
+    """Post hoc, not pre-registered (requested in the manuscript review, 2026-12-05): the authors' published
+    index forecasting the market excess return after the paper's sample, from the month after the paper's
+    in-sample end to the last month of the published index. Same method as the paper-window test: recursive
+    univariate OLS from the first month of the published index, h = 1, against the historical mean."""
+    rc = cfg["replication"]
+    start, end = str(pd.Period(rc["is_end"], "M") + 1), rc["authors_index_window"][1]
+    fc = pr.oos_forecasts(r, jlmz, 1, rc["authors_index_window"][0], start, end)
+    cw, p = pr.clark_west(fc)
+    return {"index": "authors' published index (2019 vintage)", "first_target": str(fc.index[0] + 1),
+            "last_target": str(fc.index[-1] + 1), "n": len(fc), "r2os": pr.r2_os(fc), "cw": cw, "cw_p": p,
+            "train_start": rc["authors_index_window"][0]}
+
+
 def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, pls: pd.Series, jlmz: pd.Series,
         cfg: dict, fs_sel: pd.Series | None = None) -> dict:
     """`fs_sel`: the filings-only variant chosen by correlation with the authors' index (fidelity fix); its
