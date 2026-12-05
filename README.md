@@ -11,11 +11,11 @@ paper's dictionary approach?**
 
 | Phase | Content | Status |
 |---|---|---|
-| 0 | Paper design, data feasibility, power, criteria (`docs/phase0_paper_and_data.md`) | Done, approved 2026-12-04 |
-| 1 | Faithful replication over 2003-2014: authors' published index first, then our filings-only index; fidelity and deviations tables (`results/tables/`) | Done. Pre-registered fidelity criterion (c) not met. Fidelity fix after review: index variants chosen only by correlation with the authors' index (annex `tables/fidelity_variants.tex`), fidelity test rerun once (post hoc): not met either (`results/criteria.json`); form-type seasonal adjustment fixed before Phase 2. Awaiting review |
-| 2 | Long sample (1997-2025), 43-industry panel (financial and utility SICs excluded), ML forecast combinations, FinBERT tone index | Done (`run_all.py --phase2`, about 2 h). Criteria (a) and (b) not met (`results/criteria.json`) |
-| 3 | Market timing, industry rotation, subperiods, robustness; post hoc constant-weight diagnostic of the OLS timing gain (requested after review) | Done, approved 2026-12-05 |
-| 4 | LaTeX manuscript (`manuscript/main.tex`, `main.pdf`); body word count with `scripts/wordcount.sh` | Draft, awaiting review |
+| 0 | Paper design, data feasibility, power, criteria (`docs/phase0_paper_and_data.md`) | Done, approved 2026-12-04; criteria pre-registered in commit 479693e |
+| 1 | Faithful replication over 2003-2014: authors' published index first, then our filings-only index; fidelity and deviations tables | Done, approved 2026-12-04. The authors' index reproduces the paper's out-of-sample result; fidelity criterion (c) not met, also not in the post hoc rerun with the variant chosen by correlation |
+| 2 | Long sample (1997-2025), 43-industry panel (financial and utility SICs excluded), ML forecast combinations, FinBERT tone index | Done, approved 2026-12-05. Criteria (a) and (b) not met (`results/criteria.json`) |
+| 3 | Market timing, industry rotation, subperiods, robustness; post hoc constant-weight diagnostic and post hoc test of the authors' index over 2015-2017 | Done, approved 2026-12-05 |
+| 4 | LaTeX manuscript (`manuscript/main.tex`, `main.pdf`); body word count with `scripts/wordcount.sh` | Complete: review fixes applied 2026-12-05; from-scratch reproducibility gate passed (`results/reproducibility_check.csv`); not pushed |
 
 ## Data
 
@@ -25,7 +25,8 @@ paper's dictionary approach?**
 | Ken French: 48 industries (VW), FF3, FF5, momentum, SIC definitions | Returns and factors | Yes |
 | Goyal and Welch predictors (2025 update) | Market return (S&P 500) and 14 predictors | Yes |
 | Baker and Wurgler sentiment; Huang, Jiang, Tu and Zhou aligned sentiment | Benchmarks | Yes |
-| Authors' manager sentiment index 2003-2017 and update note (Guofu Zhou's site) | Fidelity benchmark | Yes |
+| Authors' manager sentiment index 2003-2017 (Guofu Zhou's site) | Fidelity benchmark | Yes |
+| Authors' update note, 25 October 2019 (https://guofuzhou.github.io/JLMZ_update.pdf) | Source of the update-note numbers transcribed in `src/mgrsent/paper.py`; not read by the code | **No** (download from the URL if needed) |
 | SRAF cleaned 10-X texts (Stage One parse), all ten archives 1993-2025, and the LM Master Dictionary 1993-2025 | Word counts by section; MD&A text of the FinBERT sample (`data/raw/sraf/mdna/`); FinBERT scores (`data/raw/sraf/derived/`) | **No** (`data/raw/sraf/`, academic non-commercial terms, about 55 GB) |
 
 Every file is listed in `data/raw/manifest.json` with URL, download date, size and SHA-256. See "Data setup" below
@@ -38,13 +39,14 @@ checks every file against the manifest and stops with an error naming the file, 
 file is missing or differs (`data.DataError`); large files are re-hashed only when their size or modification
 time changes (`data/raw/.verified.json`, not in git).
 
-* **Automatic**: `run_all.py` downloads the file if it is missing. Ten are in git; the SRAF 10X Summaries
+* **Automatic**: `run_all.py` downloads the file if it is missing. Nine are in git; the SRAF 10X Summaries
   (`data/raw/sraf/`) are not.
 * **Manual**: download from the Software Repository for Accounting and Finance, https://sraf.nd.edu/sec-edgar-data/
   (Stage One cleaned 10-X files, folder `10-X_C_Zip`, and the Loughran-McDonald Master Dictionary 1993-2025), and
   save under exactly the name shown. The links are the Google Drive files the SRAF page pointed to on the download
   date; if a link has moved, take the file from the SRAF page and check its SHA-256. SRAF data are for academic,
   non-commercial use and are not in git.
+* **Reference**: the authors' update note is not in git and not used by the code; it is checked only if present.
 * **Derived**: built from the cleaned archives by `scripts/build_text_counts.py` (or by `run_all.py` on demand);
   a present file must match its checksum.
 
@@ -55,7 +57,7 @@ time changes (`data/raw/.verified.json`, not in git).
 | `data/raw/F-F_Research_Data_5_Factors_2x3_CSV.zip` | automatic | [link](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_5_Factors_2x3_CSV.zip) | 11,971 | `17d7a575e71d6764a70ddec3f8d887756c0eebf3a60f64d6ba95d2adde3fed26` |
 | `data/raw/F-F_Research_Data_Factors_CSV.zip` | automatic | [link](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip) | 13,078 | `b03d39e4bb253dda0f14893db3b78e64b40b8d6549a0fc0fd4111dae84c98618` |
 | `data/raw/JLMZ_MS_Index2017.xlsx` | automatic | [link](https://guofuzhou.github.io/JLMZ_MS_Index2017.xlsx) | 8,496 | `0479b2671448b4bf7670226cfb8708d391375ed58ef3ffb72829b121236cd34d` |
-| `data/raw/JLMZ_update.pdf` | automatic | [link](https://guofuzhou.github.io/JLMZ_update.pdf) | 96,224 | `7c22307e53fd952232bba338facba2a02d826590ed328d395816c165da31fb6f` |
+| `data/raw/JLMZ_update.pdf` | reference, not in git | [link](https://guofuzhou.github.io/JLMZ_update.pdf) | 96,224 | `7c22307e53fd952232bba338facba2a02d826590ed328d395816c165da31fb6f` |
 | `data/raw/PLS_Sentiment_indices.xlsx` | automatic | [link](https://guofuzhou.github.io/PLS_Sentiment_indices.xlsx) | 38,309 | `4d6c73b7e920c74318cfff7428cd56ec200d202b2eb1cc7dc3736555e30e230f` |
 | `data/raw/Siccodes48.zip` | automatic | [link](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Siccodes48.zip) | 9,551 | `f37edffc024fe7b91b794dd933244430da2de212df2549dc448c0dfcca45d740` |
 | `data/raw/baker_wurgler_SENTIMENT.xlsx` | automatic | [link](https://pages.stern.nyu.edu/~jwurgler/data/SENTIMENT.xlsx) | 130,146 | `3580398aaba6b72ad988844416c7b0ac9caca24fd2ab1d9149a983ec63b9f7a2` |
@@ -101,6 +103,30 @@ Measured on an Apple M5 laptop (10 cores, 24 GB, PyTorch on MPS):
 
 A fresh run therefore takes about 3 h 10 min after the downloads. FinBERT on a CPU instead of MPS is much slower
 (not timed). The MD&A extraction was not timed separately from an empty cache.
+
+## Data sources and terms
+
+The files below are included in git only so that the results can be reproduced exactly from a fresh clone; they
+are not ours, and the original providers' terms of use apply. Pages: Kenneth R. French Data Library
+(https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html), Amit Goyal
+(https://sites.google.com/view/agoyal145), Jeffrey Wurgler (https://pages.stern.nyu.edu/~jwurgler/) and Guofu
+Zhou (https://guofuzhou.github.io/). `data/raw/manifest.json` is ours.
+
+| File in git | Source URL |
+|---|---|
+| `data/raw/48_Industry_Portfolios_CSV.zip` | https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/48_Industry_Portfolios_CSV.zip |
+| `data/raw/F-F_Momentum_Factor_CSV.zip` | https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Momentum_Factor_CSV.zip |
+| `data/raw/F-F_Research_Data_5_Factors_2x3_CSV.zip` | https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_5_Factors_2x3_CSV.zip |
+| `data/raw/F-F_Research_Data_Factors_CSV.zip` | https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip |
+| `data/raw/JLMZ_MS_Index2017.xlsx` | https://guofuzhou.github.io/JLMZ_MS_Index2017.xlsx |
+| `data/raw/PLS_Sentiment_indices.xlsx` | https://guofuzhou.github.io/PLS_Sentiment_indices.xlsx |
+| `data/raw/Siccodes48.zip` | https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Siccodes48.zip |
+| `data/raw/baker_wurgler_SENTIMENT.xlsx` | https://pages.stern.nyu.edu/~jwurgler/data/SENTIMENT.xlsx |
+| `data/raw/goyal_welch_predictors_2025.xlsx` | https://drive.usercontent.google.com/download?id=1qwpl2R_DNujpU5YUkk8lacP1tTeMb9iJ&export=download&confirm=t |
+
+Not in git: the SRAF 10X Summaries, cleaned 10-X archives and Master Dictionary (https://sraf.nd.edu/sec-edgar-data/,
+academic non-commercial use), files derived from them, and the authors' update note
+(https://guofuzhou.github.io/JLMZ_update.pdf). Their terms apply to anyone who downloads them.
 
 ## Reproduce
 

@@ -1,6 +1,7 @@
 """Numbers reported by Jiang, Lee, Martin and Zhou (2019, JFE 132(1)) and by the authors' 2019 update note.
 
-All transcribed from the published article (JFE pages) and from JLMZ_update.pdf (data/raw/). Returns in percent.
+All transcribed from the published article (JFE pages) and from the authors' update note
+(https://guofuzhou.github.io/JLMZ_update.pdf; not in git, not read by the code). Returns in percent.
 """
 
 # Table 2, p. 133: in-sample S_MS, 2003:01-2014:12. h: (alpha, t_alpha, beta, t_beta, R2 %)

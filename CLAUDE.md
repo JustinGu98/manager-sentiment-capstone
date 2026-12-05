@@ -62,6 +62,9 @@ Never modify those repos. Environment: the existing conda env `storm`; add new p
 ## Data setup (2026-12-05)
 * A missing or checksum-mismatched raw file is a hard error (`data.DataError`, names file, folder and source);
   derived word counts are rebuilt when missing and must match the manifest when present. README "Data setup".
+* Pre-push decisions (2026-12-05): no history rewrite (old run.log versions with a local path stay); public data
+  files stay tracked; the authors' update note (JLMZ_update.pdf) is untracked, gitignored, marked
+  "required": false in the manifest and not downloaded (the code never reads it). README "Data sources and terms".
 
 ## Workflow and approvals
 * Phases: 0 paper and data, 1 faithful replication, 2 extensions, 3 economic value and robustness, 4 manuscript.

@@ -4,7 +4,8 @@ Raw files live in data/raw/ and are listed in data/raw/manifest.json (URL, downl
 Every run checks every raw file against the manifest and stops with a DataError naming the file, its folder and
 where to get it if a file is missing or its checksum differs (README, "Data setup"). Files in SOURCES download
 automatically; the SRAF cleaned archives and the LM Master Dictionary are manual downloads. Derived word counts are
-rebuilt when missing and must match the manifest when present. Use --refresh to re-download the automatic sources
+rebuilt when missing and must match the manifest when present; reference documents marked "required": false
+(the authors' update note) are not used by the code and are checked only when present. Use --refresh to re-download the automatic sources
 and record their new checksums (a new data vintage changes results).
 """
 from __future__ import annotations
@@ -38,7 +39,6 @@ SOURCES = {  # key: (file in data/raw, url)
     "baker_wurgler": ("baker_wurgler_SENTIMENT.xlsx", "https://pages.stern.nyu.edu/~jwurgler/data/SENTIMENT.xlsx"),
     "hjtz_pls": ("PLS_Sentiment_indices.xlsx", "https://guofuzhou.github.io/PLS_Sentiment_indices.xlsx"),
     "jlmz_index": ("JLMZ_MS_Index2017.xlsx", "https://guofuzhou.github.io/JLMZ_MS_Index2017.xlsx"),
-    "jlmz_update": ("JLMZ_update.pdf", "https://guofuzhou.github.io/JLMZ_update.pdf"),
     "sraf_10x": ("sraf/Loughran-McDonald_10X_Summaries_1993-2025.csv", GDRIVE.format("1nNoON97aL_6e9jZYZ38lUs-EO4kuMiCj")),
 }
 
@@ -136,7 +136,9 @@ def download_all(raw_dir: Path, refresh: bool = False) -> dict[str, bool]:
                 man.record(key, path, url)
     status = {}
     for key, entry in sorted(man.d.items()):
-        check_file(raw_dir, key, entry, cache, required=not entry["url"].startswith("derived"))
+        # derived counts are rebuilt when missing; reference documents ("required": false) are not used by the code
+        required = not entry["url"].startswith("derived") and entry.get("required", True)
+        check_file(raw_dir, key, entry, cache, required=required)
         status[key] = True
     cache_path.write_text(json.dumps(cache, indent=2, sort_keys=True) + "\n")
     return status

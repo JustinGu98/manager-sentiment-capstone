@@ -78,3 +78,13 @@ def test_failed_download_is_a_hard_error(tmp_path, monkeypatch):
     monkeypatch.setattr(data, "urlopen", fail)
     with pytest.raises(data.DataError, match=r"Download of auto\.csv failed.*data/raw/auto\.csv"):
         data.download_all(raw)
+
+
+def test_reference_document_not_required(tmp_path, monkeypatch):
+    ref = {"ref": {"file": "note.pdf", "url": "https://example.org/note.pdf", "downloaded": "2026-12-05",
+                   "bytes": 3, "sha256": "0" * 64, "required": False}}
+    raw = _setup(tmp_path, monkeypatch, {}, manifest_extra=ref)
+    data.download_all(raw)                            # absent: fine
+    (raw / "note.pdf").write_bytes(b"abc")            # present but different: still an error
+    with pytest.raises(data.DataError, match="note.pdf"):
+        data.download_all(raw)
