@@ -1,0 +1,117 @@
+file,reference,max_abs_diff,pass,note
+criteria.json,committed (d938cb5),0,pass,byte-identical
+fidelity_text_coverage.json,committed (d938cb5),0,pass,byte-identical
+fidelity_variants.csv,committed (d938cb5),0,pass,byte-identical
+figures/fig_indices.pdf,committed (d938cb5),0,pass,byte-identical
+figures/fig_lm.pdf,committed (d938cb5),0,pass,byte-identical
+figures/fig_ml.pdf,committed (d938cb5),0,pass,byte-identical
+figures/fig_oos.pdf,committed (d938cb5),0,pass,byte-identical
+figures/fig_rotation.pdf,committed (d938cb5),0,pass,byte-identical
+market_indices_monthly.csv,committed (d938cb5),0,pass,byte-identical
+numbers.tex,committed (d938cb5),0,pass,byte-identical
+phase1_correlations.csv,committed (d938cb5),0,pass,byte-identical
+phase1_counts.json,committed (d938cb5),0,pass,byte-identical
+phase1_forecasts.csv,committed (d938cb5),0,pass,byte-identical
+phase1_insample.csv,committed (d938cb5),0,pass,byte-identical
+phase1_oos.csv,committed (d938cb5),0,pass,byte-identical
+phase1_posthoc_post_publication.csv,committed (d938cb5),0,pass,byte-identical
+phase1_regimes.csv,committed (d938cb5),0,pass,byte-identical
+phase2_industry_level.csv,committed (d938cb5),0,pass,byte-identical
+phase2_industry_z.csv,committed (d938cb5),0,pass,byte-identical
+phase2_industry_z_level.csv,committed (d938cb5),0,pass,byte-identical
+phase2_lm.csv,committed (d938cb5),0,pass,byte-identical
+phase2_lm_correction.csv,committed (d938cb5),0,pass,byte-identical
+phase2_lm_documents.csv,committed (d938cb5),0,pass,byte-identical
+phase2_lm_forecasts.csv,committed (d938cb5),0,pass,byte-identical
+phase2_lm_index.csv,committed (d938cb5),0,pass,byte-identical
+phase2_lm_validation.json,committed (d938cb5),0,pass,byte-identical
+phase2_market.csv,committed (d938cb5),0,pass,byte-identical
+phase2_market_forecasts.csv,committed (d938cb5),0,pass,byte-identical
+phase2_market_index.csv,committed (d938cb5),0,pass,byte-identical
+phase2_ml.csv,committed (d938cb5),0,pass,byte-identical
+phase2_ml_forecasts.csv,committed (d938cb5),0,pass,byte-identical
+phase2_ml_level_robustness.csv,committed (d938cb5),0,pass,byte-identical
+phase2_ml_shap_mean_abs.csv,committed (d938cb5),0,pass,byte-identical
+phase2_ml_tuning.csv,committed (d938cb5),0,pass,byte-identical
+phase2_panel.csv,committed (d938cb5),0,pass,byte-identical
+phase2_panel_forecasts.csv,committed (d938cb5),0,pass,byte-identical
+phase2_rotation.csv,committed (d938cb5),0,pass,byte-identical
+phase2_rotation_returns.csv,committed (d938cb5),0,pass,byte-identical
+phase2_rotation_weights.csv,committed (d938cb5),0,pass,byte-identical
+phase2_run.log,committed (d938cb5),,not compared,log: timestamps and run times (only in reference)
+phase3_posthoc_constant_weight.csv,committed (d938cb5),0,pass,byte-identical
+phase3_regimes.csv,committed (d938cb5),0,pass,byte-identical
+phase3_robustness.csv,committed (d938cb5),0,pass,byte-identical
+phase3_subperiods.csv,committed (d938cb5),0,pass,byte-identical
+phase3_timing.csv,committed (d938cb5),0,pass,byte-identical
+run.log,committed (d938cb5),,not compared,log: timestamps and run times
+tables/criteria.tex,committed (d938cb5),0,pass,byte-identical
+tables/deviations.tex,committed (d938cb5),0,pass,byte-identical
+tables/fidelity.tex,committed (d938cb5),0,pass,byte-identical
+tables/fidelity_other.tex,committed (d938cb5),0,pass,byte-identical
+tables/fidelity_update.tex,committed (d938cb5),0,pass,byte-identical
+tables/fidelity_variants.tex,committed (d938cb5),0,pass,byte-identical
+tables/forecasts.tex,committed (d938cb5),0,pass,byte-identical
+tables/posthoc_constant_weight.tex,committed (d938cb5),0,pass,byte-identical
+tables/robustness.tex,committed (d938cb5),0,pass,byte-identical
+tables/rotation.tex,committed (d938cb5),0,pass,byte-identical
+tables/subperiods.tex,committed (d938cb5),0,pass,byte-identical
+tables/timing.tex,committed (d938cb5),0,pass,byte-identical
+criteria.json,pre-correction run (3bb22d4),0,pass,byte-identical
+fidelity_text_coverage.json,pre-correction run (3bb22d4),0,pass,byte-identical
+fidelity_variants.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+figures/fig_indices.pdf,pre-correction run (3bb22d4),inf,fail,binary differs
+figures/fig_lm.pdf,pre-correction run (3bb22d4),,not compared,not in reference
+figures/fig_ml.pdf,pre-correction run (3bb22d4),,not compared,not in reference
+figures/fig_oos.pdf,pre-correction run (3bb22d4),,not compared,not in reference
+figures/fig_rotation.pdf,pre-correction run (3bb22d4),,not compared,not in reference
+market_indices_monthly.csv,pre-correction run (3bb22d4),0.000446,fail,"differs in 1 columns (fs_sa), 1 rows: 1994-04"
+numbers.tex,pre-correction run (3bb22d4),inf,fail,text differs (241 lines)
+phase1_correlations.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase1_counts.json,pre-correction run (3bb22d4),0,pass,byte-identical
+phase1_forecasts.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase1_insample.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase1_oos.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase1_posthoc_post_publication.csv,pre-correction run (3bb22d4),,not compared,not in reference
+phase1_regimes.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase2_industry_level.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase2_industry_z.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase2_industry_z_level.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase2_lm.csv,pre-correction run (3bb22d4),1.19,fail,"differs in 15 columns (r2os cw cw_p cer_10 ...), 3 rows: finbert_tone | lm_tone | main_tone"
+phase2_lm_correction.csv,pre-correction run (3bb22d4),,not compared,not in reference
+phase2_lm_documents.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase2_lm_forecasts.csv,pre-correction run (3bb22d4),,not compared,not in reference
+phase2_lm_index.csv,pre-correction run (3bb22d4),0.0334,fail,"differs in 3 columns (finbert_tone lm_tone main_tone), 6 rows: 1997-01 | 1997-02 | 1997-03 | 1997-04 | 1997-05 | 1997-06"
+phase2_lm_validation.json,pre-correction run (3bb22d4),0.0721,fail,
+phase2_market.csv,pre-correction run (3bb22d4),9.99e-15,pass,
+phase2_market_forecasts.csv,pre-correction run (3bb22d4),,not compared,not in reference
+phase2_market_index.csv,pre-correction run (3bb22d4),2.09e-14,pass,only in rerun: level_unadjusted
+phase2_ml.csv,pre-correction run (3bb22d4),1.61e-15,pass,only in rerun: fits fits_not_converged
+phase2_ml_forecasts.csv,pre-correction run (3bb22d4),5.33e-14,pass,
+phase2_ml_level_robustness.csv,pre-correction run (3bb22d4),3.73e-15,pass,only in rerun: fits fits_not_converged
+phase2_ml_shap_mean_abs.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase2_ml_tuning.csv,pre-correction run (3bb22d4),0,pass,only in rerun: cv_fits cv_not_converged
+phase2_panel.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase2_panel_forecasts.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase2_rotation.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase2_rotation_returns.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase2_rotation_weights.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase2_run.log,pre-correction run (3bb22d4),,not compared,log: timestamps and run times (only in reference)
+phase3_posthoc_constant_weight.csv,pre-correction run (3bb22d4),,not compared,not in reference
+phase3_regimes.csv,pre-correction run (3bb22d4),0,pass,byte-identical
+phase3_robustness.csv,pre-correction run (3bb22d4),1.04e-14,pass,
+phase3_subperiods.csv,pre-correction run (3bb22d4),2.15e-14,pass,
+phase3_timing.csv,pre-correction run (3bb22d4),2.64,fail,"differs in 9 columns (cer_gain cer_lo cer_hi sharpe ...), 12 rows: LM finbert_tone | LM lm_tone | LM main_tone"
+run.log,pre-correction run (3bb22d4),,not compared,log: timestamps and run times
+tables/criteria.tex,pre-correction run (3bb22d4),,not compared,not in reference
+tables/deviations.tex,pre-correction run (3bb22d4),inf,fail,text differs (8 lines)
+tables/fidelity.tex,pre-correction run (3bb22d4),0,pass,byte-identical
+tables/fidelity_other.tex,pre-correction run (3bb22d4),0,pass,byte-identical
+tables/fidelity_update.tex,pre-correction run (3bb22d4),0,pass,byte-identical
+tables/fidelity_variants.tex,pre-correction run (3bb22d4),0,pass,byte-identical
+tables/forecasts.tex,pre-correction run (3bb22d4),,not compared,not in reference
+tables/posthoc_constant_weight.tex,pre-correction run (3bb22d4),,not compared,not in reference
+tables/robustness.tex,pre-correction run (3bb22d4),,not compared,not in reference
+tables/rotation.tex,pre-correction run (3bb22d4),,not compared,not in reference
+tables/subperiods.tex,pre-correction run (3bb22d4),,not compared,not in reference
+tables/timing.tex,pre-correction run (3bb22d4),,not compared,not in reference

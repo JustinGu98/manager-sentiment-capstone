@@ -77,6 +77,12 @@ Hugging Face Hub.
 * The pre-registration commit and date in the manuscript are read from git (`run_all.preregistration_commit`):
   the first commit from which the `success_criteria` block equals the current one (479693e, 2026-12-04 15:48;
   the first out-of-sample run logged 15:55 the same day).
+* Final reproducibility gate (2026-12-05, commit d938cb5): `results/` moved aside, `run_all.py --phase2` from
+  cached raw data (34 min). `results/reproducibility_check.csv`: against the committed results, 56 of 56 result files
+  pass at 1e-10 (the two logs are not compared). Against the run before the seasonal-adjustment correction (3bb22d4),
+  `criteria.json`, the market and industry index files, panel, rotation, ML, subperiod and robustness files pass; the
+  8 that differ are the MD&A-sample (FinBERT) files and their timing rows, one Phase 1 diagnostic month
+  (`fs_sa`, 1994-04) and text edited since. `results/phase2_run.log`, a console copy placed by hand, is removed.
 
 ## Look-ahead controls
 

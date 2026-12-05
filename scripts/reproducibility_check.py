@@ -134,14 +134,15 @@ def main(refs: list[str]) -> pd.DataFrame:
         name = f"{label or 'committed'} ({sha})"
         theirs = [f for f in git_files(ref) if f != OUT.name]
         for f in sorted(set(here) | set(theirs)):
+            if f.endswith(".log"):
+                side = "" if f in here and f in theirs else (" (only in rerun)" if f in here else " (only in reference)")
+                rows.append((f, name, np.nan, "not compared", "log: timestamps and run times" + side))
+                continue
             if f not in theirs:
                 rows.append((f, name, np.nan, "not compared", "not in reference"))
                 continue
             if f not in here:
                 rows.append((f, name, np.nan, "fail", "missing from rerun"))
-                continue
-            if f.endswith(".log"):
-                rows.append((f, name, np.nan, "not compared", "log: timestamps and run times"))
                 continue
             d, note = compare(f, (RES / f).read_bytes(), git_bytes(ref, f))
             rows.append((f, name, d, "pass" if d <= TOL else "fail", note))

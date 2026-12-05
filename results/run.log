@@ -1,6 +1,34 @@
-2026-12-05 16:14:37,545 INFO mgrsent: Python 3.11.16, pandas 3.1.2, numpy 2.4.6
-2026-12-05 16:14:37,900 INFO mgrsent: Filings: 1090606 (forms 10-K,10-K405,10-KT,10KT405,10-Q,10-QT,10KSB,10KSB40,10QSB)
-2026-12-05 16:14:42,321 INFO mgrsent.fidelity: Fidelity variant selected: main|current|with_sb|operating (corr 0.597)
-2026-12-05 16:14:50,709 INFO mgrsent: Fidelity criterion (c), pre-registered: {'criterion': 'fidelity', 'r2os': 0.00853053447022567, 'cw': 0.7231874390854633, 'cw_p': 0.23478236740801073, 'threshold_p': 0.1, 'met': False, 'window': '2007-01 to 2014-12', 'n': 96, 'index': 'fs (pre-registered)'}
-2026-12-05 16:14:50,711 INFO mgrsent: Fidelity rerun, chosen variant (post hoc): {'criterion': "fidelity rerun with the variant chosen by correlation with the authors' index (post hoc, run once)", 'r2os': 0.01987587385651146, 'cw': 1.2244442633779309, 'cw_p': 0.11039234006373244, 'threshold_p': 0.1, 'met': False, 'window': '2007-01 to 2014-12', 'n': 96}
-2026-12-05 16:14:50,711 INFO mgrsent: Done in 13.2 s
+2026-12-05 16:15:38,958 INFO mgrsent: Python 3.11.16, pandas 3.1.2, numpy 2.4.6
+2026-12-05 16:15:41,359 INFO mgrsent: Filings: 1090606 (forms 10-K,10-K405,10-KT,10KT405,10-Q,10-QT,10KSB,10KSB40,10QSB)
+2026-12-05 16:15:46,254 INFO mgrsent.fidelity: Fidelity variant selected: main|current|with_sb|operating (corr 0.597)
+2026-12-05 16:15:54,988 INFO mgrsent.extension: Phase 2 filings (main text base): 713021
+2026-12-05 16:16:07,807 INFO mgrsent.extension: Criterion (a): {'r2os': 0.0010645037299071847, 'cw': 0.9723877067245771, 'cw_p': 0.16542885268254348, 'slope_full': -0.1637532985630976, 'slope_t_cluster': -0.8261691110517024, 'threshold_p': 0.05, 'met': False, 'n': 10535, 'n_months': 253, 'n_industries': 43, 'window': '2005-01 to 2026-01'}
+2026-12-05 16:16:07,809 INFO mgrsent.extension: Criterion (b): {'sharpe_net': -0.04651073641884478, 'alpha_net': -0.0816831457745905, 'alpha_t_nw': -0.4800759906743994, 'alpha_p_boot': 0.6422, 'threshold_p': 0.05, 'cost_bp': 10, 'met': False, 'n': 253, 'window': '2005-01 to 2026-01'}
+2026-12-05 16:16:08,138 INFO mgrsent.phase2: ML ols: R2_OS -0.3722, CW 0.33
+2026-12-05 16:16:10,453 INFO mgrsent.phase2: ML ridge: R2_OS -0.0552, CW -0.28
+2026-12-05 16:16:56,616 INFO mgrsent.phase2: ML enet: R2_OS -0.0618, CW -0.39
+2026-12-05 16:26:26,565 INFO mgrsent.phase2: ML rf: R2_OS -0.0362, CW -0.24
+2026-12-05 16:30:35,728 INFO mgrsent.phase2: ML gbr: R2_OS -0.0931, CW -0.04
+2026-12-05 16:30:35,986 INFO mgrsent.phase2: ML ols: R2_OS -0.3231, CW -0.03
+2026-12-05 16:30:36,876 INFO mgrsent.phase2: ML ridge: R2_OS -0.0005, CW 0.38
+2026-12-05 16:32:13,458 INFO mgrsent.phase2: ML enet: R2_OS -0.0095, CW -1.03
+2026-12-05 16:43:21,110 INFO mgrsent.phase2: ML rf: R2_OS -0.0054, CW 0.34
+2026-12-05 16:48:32,341 INFO mgrsent.phase2: ML gbr: R2_OS -0.0339, CW -1.96
+2026-12-05 16:48:33,600 INFO mgrsent.lm_tone: MD&A extracted from 1993-2000: 1440 filings
+2026-12-05 16:48:33,641 INFO mgrsent.lm_tone: MD&A extracted from 2001-2005: 1800 filings
+2026-12-05 16:48:33,675 INFO mgrsent.lm_tone: MD&A extracted from 2006-2010: 1800 filings
+2026-12-05 16:48:33,707 INFO mgrsent.lm_tone: MD&A extracted from 2011-2015: 1800 filings
+2026-12-05 16:48:33,767 INFO mgrsent.lm_tone: MD&A extracted from 2016-2020: 1800 filings
+2026-12-05 16:48:33,773 INFO mgrsent.lm_tone: MD&A extracted from 2021: 360 filings
+2026-12-05 16:48:33,779 INFO mgrsent.lm_tone: MD&A extracted from 2022: 360 filings
+2026-12-05 16:48:33,785 INFO mgrsent.lm_tone: MD&A extracted from 2023: 360 filings
+2026-12-05 16:48:33,794 INFO mgrsent.lm_tone: MD&A extracted from 2024: 360 filings
+2026-12-05 16:48:33,802 INFO mgrsent.lm_tone: MD&A extracted from 2025: 360 filings
+2026-12-05 16:48:44,169 INFO mgrsent.extension: LM sample: 10440 chosen, 10440 with MD&A text, 10440 scored
+2026-12-05 16:49:24,849 INFO mgrsent.extension: Robustness text base: SRAF summary counts done
+2026-12-05 16:49:30,180 INFO mgrsent.extension: Robustness firm tone weighted by dictionary words done
+2026-12-05 16:49:35,274 INFO mgrsent.extension: Robustness 10-K forms only (no form adjustment needed) done
+2026-12-05 16:49:40,486 INFO mgrsent.extension: Robustness 10-K and 10-Q, no form-type adjustment done
+2026-12-05 16:49:41,219 INFO mgrsent: Fidelity criterion (c), pre-registered: {'criterion': 'fidelity', 'r2os': 0.00853053447022567, 'cw': 0.7231874390854633, 'cw_p': 0.23478236740801073, 'threshold_p': 0.1, 'met': False, 'window': '2007-01 to 2014-12', 'n': 96, 'index': 'fs (pre-registered)'}
+2026-12-05 16:49:41,219 INFO mgrsent: Fidelity rerun, chosen variant (post hoc): {'criterion': "fidelity rerun with the variant chosen by correlation with the authors' index (post hoc, run once)", 'r2os': 0.01987587385651146, 'cw': 1.2244442633779309, 'cw_p': 0.11039234006373244, 'threshold_p': 0.1, 'met': False, 'window': '2007-01 to 2014-12', 'n': 96}
+2026-12-05 16:49:41,219 INFO mgrsent: Done in 2042.3 s
