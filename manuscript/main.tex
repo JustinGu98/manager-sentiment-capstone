@@ -73,9 +73,9 @@ Everything else is secondary or robustness, and analyses added after the results
 
 \paragraph{Tone and index.} Firm tone is (positive $-$ negative words) / dictionary words. The monthly index pools all filings dated in months $t-\MaLag$ to $t$, as the paper does. A filing dated in month $t$ enters the index of month $t$, which forecasts the return of month $t+1$. Table~\ref{tab:deviations} lists every difference from the paper. The largest is that there is no earnings-call component.
 
-\begin{table}[!htbp]\centering\small
+\begin{table}[!htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Deviations from \citet{jiang2019manager}}\label{tab:deviations}
-\resizebox{\linewidth}{!}{\inputtable{deviations}}
+\inputtable{deviations}
 \end{table}
 
 \paragraph{Fidelity design.} The paper's design is replicated over its window. The filings-only index was pre-registered on the SRAF summary counts. After the first fidelity test, \NVariants{} index variants were specified in advance: text section, word-list vintage, small-business forms and firm universe. One was chosen only by its correlation with the authors' index over 2003 to 2014, without computing any return forecast for a candidate (Table~\ref{tab:variants}). That variant's fidelity test was run once and is reported as post hoc.

@@ -37,6 +37,16 @@ def lm_docs(fil_main: pd.DataFrame, counts: pd.DataFrame, raw: Path, cfg: dict) 
     return ch
 
 
+def lm_correction(out: Path, rm: pd.Series, rf: pd.Series, cfg: dict) -> pd.DataFrame:
+    """Before/after the seasonal-adjustment correction, from the saved document scores (phase2_lm_documents.csv),
+    so this step gives the same numbers inside --phase2 and when run on its own."""
+    docs = pd.read_csv(out / "phase2_lm_documents.csv", dtype={"acc": str})
+    docs["ym"] = pd.PeriodIndex(docs["ym"], freq="M")
+    res = p2.lm_correction(docs, rm, rf, cfg)
+    _save(res, out / "phase2_lm_correction.csv")
+    return res
+
+
 def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, raw: Path, out: Path, cfg: dict,
         n_jobs: int = -1) -> dict:
     ff48, fac = data.load_ff48(raw), data.load_factors(raw)
@@ -100,6 +110,7 @@ def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, raw: Path, ou
         _save(lmt, out / "phase2_lm.csv")
         pd.concat(fcs, names=["index", "t"]).to_csv(out / "phase2_lm_forecasts.csv")
         (out / "phase2_lm_validation.json").write_text(json.dumps(val, indent=2) + "\n")
+        lm_correction(out, rm, rf, cfg)
         lm = {"table": lmt, "forecasts": fcs, "validation": val}
 
     # ------------------------------------------------ Phase 3: timing, subperiods, regimes, robustness

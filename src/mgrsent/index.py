@@ -104,6 +104,15 @@ def seasonal_adjust(f: pd.DataFrame, months: pd.PeriodIndex, by: str | None = No
     return raw.where(~annual, raw - gap)
 
 
+def seasonal_adjust_prefix(f: pd.DataFrame, months: pd.PeriodIndex, window: int = 36, min_filings: int = 20,
+                           tone: str = "net") -> pd.Series:
+    """The adjustment as it was before the correction of 2026-12-05, kept only to report the correction's effect
+    (deviations table): raw - is_10k * gap is NaN for every filing while the gap is undefined, and those NaN
+    tones counted as zero in the pooled mean. Never used for a reported result."""
+    g = form_gap(f, months, None, window, min_filings, tone)
+    return TONES[tone](f) - f["is_10k"].astype(float) * f["ym"].map(g["all"])
+
+
 def drop_unadjusted(f: pd.DataFrame, col: str = "tone_used") -> pd.DataFrame:
     """Filings without a usable tone (annual forms before a form-type gap exists) leave the index; otherwise
     their NaN tone would count as zero in the pooled mean."""

@@ -144,7 +144,7 @@ def run_ml(z: pd.Series, gw: pd.DataFrame, rm: pd.Series, cfg: dict, n_jobs: int
 
 
 # ---------------------------------------------------------------- language-model index (market level)
-def lm_indices(docs: pd.DataFrame, cfg: dict) -> dict[str, pd.DataFrame]:
+def lm_indices(docs: pd.DataFrame, cfg: dict, prefix: bool = False) -> dict[str, pd.DataFrame]:
     """Monthly indices from the MD&A sample, same construction as the main index (pooled 4-month mean, form-type
     adjustment, detrending): FinBERT tone and LM-dictionary tone of the same MD&A, and main-document tone of the
     same filings. docs: acc, ym, is_10k, finbert_tone, lm_tone, main_tone."""
@@ -157,11 +157,31 @@ def lm_indices(docs: pd.DataFrame, cfg: dict) -> dict[str, pd.DataFrame]:
         d = docs[docs[col].notna()].copy()
         # express each tone as pos/neg/words columns so the common seasonal adjustment applies unchanged
         d = d.assign(n_words=1.0, n_pos=d[col], n_neg=0.0)
-        d["tone_used"] = ix.seasonal_adjust(d, months, None, ic["seasonal_window"], ic["seasonal_min_filings"])
-        d = ix.drop_unadjusted(d)
+        if prefix:       # pre-correction behaviour, only to report the correction (lm_correction)
+            d["tone_used"] = ix.seasonal_adjust_prefix(d, months, ic["seasonal_window"], ic["seasonal_min_filings"])
+        else:
+            d["tone_used"] = ix.seasonal_adjust(d, months, None, ic["seasonal_window"], ic["seasonal_min_filings"])
+            d = ix.drop_unadjusted(d)
         s = ix.pooled_ma(d, months, ic["ma_months"], "tone_used")["all"].loc[start:]
         lv[col], z[col] = s, ix.detrend(s, ic["detrend_months"], ic["detrend_min_sd_obs"], ic["detrend_min_obs"])
     return {"level": pd.DataFrame(lv), "z": pd.DataFrame(z)}
+
+
+def lm_correction(docs: pd.DataFrame, rm: pd.Series, rf: pd.Series, cfg: dict) -> pd.DataFrame:
+    """Effect of the seasonal-adjustment correction (2026-12-05) on the MD&A-sample indices: out-of-sample tests
+    before and after, and the months whose index level changed."""
+    rows = []
+    new, old = lm_indices(docs, cfg), lm_indices(docs, cfg, prefix=True)
+    for col in new["z"].columns:
+        changed = (new["level"][col] - old["level"][col]).abs() > 1e-12
+        for ver, L in (("before", old), ("after", new)):
+            row, _ = market_tests(L["z"][col], rm, rf, cfg)
+            rows.append({"index": col, "version": ver, "r2os": row["r2os"], "cw_p": row["cw_p"],
+                         f"cer_{cfg['costs']['main_bp']}": row[f"cer_{cfg['costs']['main_bp']}"],
+                         "months_changed": int(changed.sum()),
+                         "first_changed": str(changed[changed].index.min()) if changed.any() else "",
+                         "last_changed": str(changed[changed].index.max()) if changed.any() else ""})
+    return pd.DataFrame(rows)
 
 
 def diebold_mariano(fa: pd.DataFrame, fb: pd.DataFrame, nw_lags: int) -> dict:

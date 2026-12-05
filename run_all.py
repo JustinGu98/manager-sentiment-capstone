@@ -47,6 +47,29 @@ def pct(x, d=2):
     return rp.num(x, d, pct=True)
 
 
+def correction_row(out: Path, cfg: dict) -> list[tuple[str, str, str]]:
+    """Form-type adjustment and its correction after the Phase 3 review (2026-12-05), before/after values from
+    results/phase2_lm_correction.csv (written by the --phase2 run)."""
+    f = out / "phase2_lm_correction.csv"
+    if not f.exists():
+        return []
+    d = pd.read_csv(f).set_index(["index", "version"])
+    lab = {"finbert_tone": "FinBERT", "lm_tone": "dictionary, same MD\\&A", "main_tone": "main-document tone"}
+    vals = "; ".join(f"{v} {pct(d.loc[(k, 'before'), 'r2os'])}\\% ({rp.num(d.loc[(k, 'before'), 'cw_p'], 3)}) $\\to$ "
+                     f"{pct(d.loc[(k, 'after'), 'r2os'])}\\% ({rp.num(d.loc[(k, 'after'), 'cw_p'], 3)})"
+                     for k, v in lab.items())
+    r = d.iloc[0]
+    sc = cfg["index"]
+    return [("Form-type adjustment (Phases 2 and 3)", "None.",
+             f"Annual-form tone minus the trailing {sc['seasonal_window']}-month annual-minus-quarterly gap, decided "
+             "before any Phase 2 out-of-sample run. Corrected after the Phase 3 review: while no gap existed, every "
+             "filing's tone was missing and counted as zero in the pooled mean; now quarterly filings keep their "
+             "tone and annual filings without a gap are left out. Only the MD\\&A-sample indices change "
+             f"({int(r['months_changed'])} months, {r['first_changed'].replace('-', ':')} to "
+             f"{r['last_changed'].replace('-', ':')}); the market and industry indices and criteria (a) and (b) "
+             f"are unchanged. $R^2_{{OS}}$ (Clark-West $p$), before $\\to$ after: {vals}.")]
+
+
 def deviations(res: dict, cfg: dict, fid: dict) -> list[tuple[str, str, str]]:
     c = res["counts"]
     ins, oos = res["insample"], res["oos"]
@@ -233,13 +256,14 @@ def main():
     rp.table_fidelity(res, out / "tables" / "fidelity.tex")
     rp.table_fidelity_update(res, out / "tables" / "fidelity_update.tex")
     rp.table_fidelity_other(res, out / "tables" / "fidelity_other.tex")
-    rp.table_deviations(deviations(res, cfg, fid), out / "tables" / "deviations.tex")
     # ------------------------------------------------ Phases 2 and 3 (only with --phase2; about 2 hours)
     if args.phase2:
         from mgrsent import extension
         extension.run(filings, gw, bw, raw, out, cfg)
 
     # ------------------------------------------------ tables, figures and macros for the manuscript
+    # after --phase2, so that the correction row (Phase 2 output) is included in a fresh run
+    rp.table_deviations(deviations(res, cfg, fid) + correction_row(out, cfg), out / "tables" / "deviations.tex")
     from mgrsent import report_ext
     M = rp.Macros()
     macros_phase1(M, res, cfg, fid)

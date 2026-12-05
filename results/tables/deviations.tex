@@ -1,4 +1,4 @@
-\begin{tabular}{p{0.14\linewidth}p{0.34\linewidth}p{0.44\linewidth}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.52\linewidth}}
 \toprule
 Area & Paper & This replication \\
 \midrule
@@ -13,5 +13,6 @@ Returns and predictors & S\&P 500 incl.\ dividends minus T-bill (Goyal website, 
 Benchmarks & $S^{BW}$ and $S^{HJTZ}$ to 2014 from Guofu Zhou's website. & Current vintages (BW March 2026, HJTZ to 2023), re-estimated on longer samples: their correlation is \ensuremath{-0.41} (paper: 0.22). No MCS, CBC or FEARS (approved scope). \\
 Inference & Newey-West $t$ (lags not stated); wild-bootstrap $p$-values (untabulated). & Newey-West lags $=h$; wild bootstrap of Huang et al.\ (2015), 2,000 draws; $h$-month returns are sums of monthly excess returns inside the window; Clark-West with ordinary standard errors for $h=1$ and Newey-West ($h$ lags) for $h>1$. \\
 Market timing & $\gamma=5$, weight in $[0,1.5]$, 60-month variance, 50 bp costs (application not stated); market Sharpe $-0.02$. & Same; costs per unit of change in the equity weight after drift. The paper's market Sharpe ratio of $-0.02$ appears to be mislabelled: it matches our historical-mean strategy (\ensuremath{-0.03}), while buy and hold has 0.13. \\
+Form-type adjustment (Phases 2 and 3) & None. & Annual-form tone minus the trailing 36-month annual-minus-quarterly gap, decided before any Phase 2 out-of-sample run. Corrected after the Phase 3 review: while no gap existed, every filing's tone was missing and counted as zero in the pooled mean; now quarterly filings keep their tone and annual filings without a gap are left out. Only the MD\&A-sample indices change (6 months, 1997:01 to 1997:06); the market and industry indices and criteria (a) and (b) are unchanged. $R^2_{OS}$ (Clark-West $p$), before $\to$ after: FinBERT \ensuremath{-0.88}\% (0.871) $\to$ \ensuremath{-0.82}\% (0.873); dictionary, same MD\&A 0.66\% (0.077) $\to$ 0.56\% (0.091); main-document tone \ensuremath{-0.31}\% (0.850) $\to$ \ensuremath{-0.59}\% (0.897). \\
 \bottomrule
 \end{tabular}

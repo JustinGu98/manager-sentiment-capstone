@@ -45,6 +45,13 @@ Never modify those repos. Environment: the existing conda env `storm`; add new p
 * Manuscript: lead with the replication result (authors' index) and the post-publication and after-cost failure;
   the fidelity gap and its likely cause go in the abstract.
 
+## Decisions after the Phase 4 draft (2026-12-05)
+* Seasonal-adjustment correction approved; listed in the deviations table with before/after values
+  (`results/phase2_lm_correction.csv`, computed from the saved document scores with the pre-fix formula).
+* Financial/utility sensitivity kept, labelled post hoc. The paper excludes these firms (JFE p. 129: "We exclude
+  firms in the financial and utility sectors and firms with missing or negative total assets."), so our exclusion
+  is not a deviation and the wording stays.
+
 ## Workflow and approvals
 * Phases: 0 paper and data, 1 faithful replication, 2 extensions, 3 economic value and robustness, 4 manuscript.
   Stop after Phases 0, 1 and 3 and report to Justin before going on.
