@@ -284,7 +284,7 @@ def fig_oos(R: dict, out: Path, path: Path, bw: pd.DataFrame):
     ax[1].set_ylabel("Cumulative SSE difference")
     ax[1].legend(loc="lower left", fontsize=7)
     fig.tight_layout()
-    fig.savefig(path)
+    fig.savefig(path, metadata={"CreationDate": None})  # byte-reproducible
     plt.close(fig)
 
 
@@ -303,7 +303,7 @@ def fig_rotation(R: dict, cfg: dict, path: Path, bw: pd.DataFrame):
     ax.set_ylabel("Cumulative net return (%)")
     ax.legend(loc="lower left", fontsize=7, ncol=4)
     fig.tight_layout()
-    fig.savefig(path)
+    fig.savefig(path, metadata={"CreationDate": None})  # byte-reproducible
     plt.close(fig)
 
 
@@ -335,7 +335,7 @@ def fig_ml(R: dict, path: Path):
     ax[1].set_title("B. Feature attributions", loc="left", color=NAVY, fontsize=9)
     ax[1].legend(loc="lower right", fontsize=7)
     fig.tight_layout()
-    fig.savefig(path)
+    fig.savefig(path, metadata={"CreationDate": None})  # byte-reproducible
     plt.close(fig)
 
 
@@ -364,7 +364,7 @@ def fig_lm(R: dict, path: Path, bw: pd.DataFrame):
     ax[1].set_title(f"B. {len(d):,} MD&A sections, correlation {d['finbert_tone'].corr(d['lm_tone']):.2f}",
                     loc="left", color=NAVY, fontsize=9)
     fig.tight_layout()
-    fig.savefig(path)
+    fig.savefig(path, metadata={"CreationDate": None})  # byte-reproducible
     plt.close(fig)
 
 
@@ -468,6 +468,10 @@ def macros(M: Macros, R: dict, cfg: dict):
     M.add("EnetFits", _int(e["fits"]))
     M.add("EnetNotConv", _int(e["fits_not_converged"]))
     M.add("EnetNotConvPct", num(e["fits_not_converged"] / e["fits"], 0, True))
+    f = R["phase2_ml_forecasts"]
+    f = f[f["model"] == "combination"]
+    d = (f["y"] - f["f_bench"]) ** 2 - (f["y"] - f["f_model"]) ** 2      # > 0: the forecast beats the mean
+    M.add("MlCombWorstThreeShare", num(d.nsmallest(3).sum() / d.sum(), 0, True))
     sh = R["phase2_ml_shap_mean_abs"].set_index("feature")
     rk = sh.rank(ascending=False)
     M.add("ShapRankRf", str(int(rk.loc["sentiment", "rf"])))

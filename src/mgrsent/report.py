@@ -256,5 +256,5 @@ def fig_indices(res: dict, jlmz: pd.Series, bw: pd.DataFrame, detr: pd.Series, p
     ax[2].set_title("C. Long-sample predictor: adjusted index minus its trailing 36-month mean, scaled",
                     loc="left", color=NAVY, fontsize=9)
     fig.tight_layout()
-    fig.savefig(path)
+    fig.savefig(path, metadata={"CreationDate": None})  # byte-reproducible
     plt.close(fig)
