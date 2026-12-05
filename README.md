@@ -139,7 +139,8 @@ python run_all.py --phase2            # Phases 1 to 3: results/ CSVs, tables, fi
 python run_all.py                     # Phase 1 only; rebuilds the tables, figures and macros of Phases 2 and 3
                                       # from the existing result files
 cd manuscript && latexmk -pdf main.tex   # bibliography style plainnat-hyphen.bst: plainnat with plain hyphens in pages
-sh scripts/wordcount.sh               # body word count on the rendered PDF (needs pypdf)
+sh scripts/wordcount.sh               # body word count on the rendered PDF (needs pypdf); writes manuscript/bodywords.tex
+                                      # (cover-page word count, not itself counted) and rebuilds main.pdf if it changed
 python scripts/reproducibility_check.py HEAD 3bb22d4:"pre-correction run"
                                       # after a fresh run: every results file against the committed results and
                                       # against the run before the seasonal-adjustment correction (tolerance 1e-10)
