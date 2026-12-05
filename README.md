@@ -14,8 +14,8 @@ paper's dictionary approach?**
 | 0 | Paper design, data feasibility, power, criteria (`docs/phase0_paper_and_data.md`) | Done, approved 2026-12-04 |
 | 1 | Faithful replication over 2003-2014: authors' published index first, then our filings-only index; fidelity and deviations tables (`results/tables/`) | Done. Pre-registered fidelity criterion (c) not met. Fidelity fix after review: index variants chosen only by correlation with the authors' index (annex `tables/fidelity_variants.tex`), fidelity test rerun once (post hoc): not met either (`results/criteria.json`); form-type seasonal adjustment fixed before Phase 2. Awaiting review |
 | 2 | Long sample (1997-2025), 43-industry panel (financial and utility SICs excluded), ML forecast combinations, FinBERT tone index | Done (`run_all.py --phase2`, about 2 h). Criteria (a) and (b) not met (`results/criteria.json`) |
-| 3 | Market timing, industry rotation, subperiods, robustness | Done (`results/phase3_*.csv`), awaiting review |
-| 4 | Manuscript | Not started |
+| 3 | Market timing, industry rotation, subperiods, robustness; post hoc constant-weight diagnostic of the OLS timing gain (requested after review) | Done, approved 2026-12-05 |
+| 4 | LaTeX manuscript (`manuscript/main.tex`, `main.pdf`); body word count with `scripts/wordcount.sh` | Draft, awaiting review |
 
 ## Data
 
@@ -26,8 +26,7 @@ paper's dictionary approach?**
 | Goyal and Welch predictors (2025 update) | Market return (S&P 500) and 14 predictors | Yes |
 | Baker and Wurgler sentiment; Huang, Jiang, Tu and Zhou aligned sentiment | Benchmarks | Yes |
 | Authors' manager sentiment index 2003-2017 and update note (Guofu Zhou's site) | Fidelity benchmark | Yes |
-| SRAF cleaned 10-X texts (Stage One parse), 2001-2020 archives, and the LM Master Dictionary 1993-2025 | Word counts by section (whole filing, main document, MD&A) and dictionary vintage for the fidelity variants | **No** (`data/raw/sraf/cleaned/`, about 38 GB; derived counts in `data/raw/sraf/derived/`) |
-| SEC EDGAR MD&A sample (planned) | Language-model tone | **No** (`data/raw/edgar/`) |
+| SRAF cleaned 10-X texts (Stage One parse), all ten archives 1993-2025, and the LM Master Dictionary 1993-2025 | Word counts by section; MD&A text of the FinBERT sample (`data/raw/sraf/mdna/`); FinBERT scores (`data/raw/sraf/derived/`) | **No** (`data/raw/sraf/`, academic non-commercial terms, about 55 GB) |
 
 Every file is listed in `data/raw/manifest.json` with URL, download date, size and SHA-256.
 A fresh clone downloads the SRAF file again and checks it against the manifest.
@@ -35,16 +34,32 @@ A fresh clone downloads the SRAF file again and checks it against the manifest.
 ## Reproduce
 
 ```bash
-conda activate storm               # or: pip install -r requirements.txt
-python -m pytest -q tests          # look-ahead tests
-python scripts/build_text_counts.py   # optional: word counts from the SRAF cleaned archives (about 30 min);
-                                   # run_all.py also builds them on demand, and skips the text variants without them
-python run_all.py                  # writes results/ (CSVs, tables/*.tex, figures/*.pdf, numbers.tex); ~10 s after the counts exist
+conda activate storm                  # or: pip install -r requirements.txt
+python -m pytest -q tests             # look-ahead and pipeline tests
+python scripts/build_text_counts.py   # word counts from the ten SRAF cleaned archives (about 2 h; cached)
+python run_all.py --phase2            # Phases 1 to 3: results/ CSVs, tables, figures, numbers.tex (about 1 h with
+                                      # cached FinBERT scores; scoring the 10,440 MD&A sections adds about 80 min)
+python run_all.py                     # Phase 1 only; rebuilds the tables, figures and macros of Phases 2 and 3
+                                      # from the existing result files
 cd manuscript && latexmk -pdf main.tex
+sh scripts/wordcount.sh               # body word count on the rendered PDF (needs pypdf)
 ```
 
-The EDGAR step of the language-model extension (Phase 2) reads the SEC User-Agent from a gitignored `.env` file
-(`SEC_USER_AGENT="Name contact-email"`); no other step needs it.
+No step sends requests to the SEC: the MD&A text comes from the local SRAF archives (decision of 2026-12-04).
+FinBERT (`yiyanghkust/finbert-tone`, pinned revision in `src/mgrsent/lm_tone.py`) is downloaded once from the
+Hugging Face Hub.
+
+### Corrections after the Phase 3 review (2026-12-05)
+
+* Form-type seasonal adjustment: while the trailing annual-minus-quarterly gap is still undefined (fewer than
+  20 annual filings in the window), the code set every filing's tone to NaN, and the pooled mean then counted
+  those filings as zeros. Quarterly filings now keep their raw tone and annual filings without a gap are left out,
+  as the approved design says. This changes only the three MD&A-sample indices (FinBERT, dictionary, main
+  document), whose sample starts in 1997-01, in their first six months; the main market and industry indices,
+  and hence criteria (a) and (b), are identical (checked to 1e-14). Test:
+  `test_seasonal_adjustment_keeps_quarterly_and_drops_unadjusted_annual`.
+* Elastic-net convergence is now counted inside the run (fits that stop before the solver tolerance), instead
+  of from printed warnings; the settings are unchanged.
 
 ## Look-ahead controls
 

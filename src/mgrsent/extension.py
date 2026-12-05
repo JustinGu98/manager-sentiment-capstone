@@ -55,10 +55,13 @@ def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, raw: Path, ou
     log.info("Criterion (b): %s", cb)
     for k in ("market", "panel", "rotation"):
         _save(ev[k], out / f"phase2_{k}.csv")
-    ev["market_index"].to_csv(out / "phase2_market_index.csv", index_label="month")
+    unadj = pn.market_index(fil, p2.months_of(cfg), cfg, seasonal=False)["level"].rename("level_unadjusted")
+    ev["market_index"].join(unadj).to_csv(out / "phase2_market_index.csv", index_label="month")
     for k, v in ev["industry_index"].items():
         v.to_csv(out / f"phase2_industry_{k}.csv", index_label="month")
     ev["panel_fc_detrended"].to_csv(out / "phase2_panel_forecasts.csv", index=False)
+    pd.concat({k: ev[f"market_fc_{k}"] for k in ("detrended", "level")}, names=["pred", "t"]).to_csv(
+        out / "phase2_market_forecasts.csv")
     ev["rotation_returns"][("detrended", cfg["costs"]["main_bp"])].to_csv(out / "phase2_rotation_returns.csv",
                                                                          index_label="month")
     ev["rotation_weights_detrended"].to_csv(out / "phase2_rotation_weights.csv", index_label="month")
@@ -95,6 +98,7 @@ def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, raw: Path, ou
                "corr_index_finbert_full_market": float(L["level"]["finbert_tone"].corr(ev["market_index"]["level"])),
                "dm_finbert_vs_lm": dm}
         _save(lmt, out / "phase2_lm.csv")
+        pd.concat(fcs, names=["index", "t"]).to_csv(out / "phase2_lm_forecasts.csv")
         (out / "phase2_lm_validation.json").write_text(json.dumps(val, indent=2) + "\n")
         lm = {"table": lmt, "forecasts": fcs, "validation": val}
 
@@ -103,6 +107,8 @@ def run(filings: pd.DataFrame, gw: pd.DataFrame, bw: pd.DataFrame, raw: Path, ou
     fcs.update({f"ML {k}": v for k, v in mlr["forecasts"].items()})
     fcs.update({f"LM {k}": v for k, v in lm.get("forecasts", {}).items()})
     _save(p3.timing_table(fcs, rm, rf, cfg), out / "phase3_timing.csv")
+    # post hoc (requested after the Phase 3 summary): OLS timing gain against its own average equity exposure
+    _save(p3.constant_weight_diagnostic(mlr["forecasts"]["ols"], rm, rf, cfg), out / "phase3_posthoc_constant_weight.csv")
     rot = ev["rotation_returns"][("detrended", cfg["costs"]["main_bp"])]
     _save(p3.subperiods(ev["market_fc_detrended"], ev["panel_fc_detrended"], rot, fac, rm, rf, cfg),
           out / "phase3_subperiods.csv")

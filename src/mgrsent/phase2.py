@@ -129,7 +129,10 @@ def run_ml(z: pd.Series, gw: pd.DataFrame, rm: pd.Series, cfg: dict, n_jobs: int
         rows.append({"model": mod, "n": len(fc), "r2os": pr.r2_os(fc), "cw": cw, "cw_p": p,
                      "bonferroni_p": min(1.0, p * len(models)),
                      "n_retunes": len(wf["tuning"]),
-                     "edge_share": float((wf["tuning"]["edge"] != "").mean()) if len(wf["tuning"]) else np.nan})
+                     "edge_share": float((wf["tuning"]["edge"] != "").mean()) if len(wf["tuning"]) else np.nan,
+                     "fits": int(wf["tuning"]["cv_fits"].sum()) + len(fc) if len(wf["tuning"]) else len(fc),
+                     "fits_not_converged": (int(wf["tuning"]["cv_not_converged"].sum()) if len(wf["tuning"]) else 0)
+                                           + wf["monthly_not_converged"]})
         fcs[mod], tun[mod], shp[mod] = fc, wf["tuning"], wf["shap"]
         log.info("ML %s: R2_OS %.4f, CW %.2f", mod, rows[-1]["r2os"], cw)
     comb = pr.combination(list(fcs.values()))
@@ -155,6 +158,7 @@ def lm_indices(docs: pd.DataFrame, cfg: dict) -> dict[str, pd.DataFrame]:
         # express each tone as pos/neg/words columns so the common seasonal adjustment applies unchanged
         d = d.assign(n_words=1.0, n_pos=d[col], n_neg=0.0)
         d["tone_used"] = ix.seasonal_adjust(d, months, None, ic["seasonal_window"], ic["seasonal_min_filings"])
+        d = ix.drop_unadjusted(d)
         s = ix.pooled_ma(d, months, ic["ma_months"], "tone_used")["all"].loc[start:]
         lv[col], z[col] = s, ix.detrend(s, ic["detrend_months"], ic["detrend_min_sd_obs"], ic["detrend_min_obs"])
     return {"level": pd.DataFrame(lv), "z": pd.DataFrame(z)}

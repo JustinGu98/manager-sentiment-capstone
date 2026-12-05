@@ -50,6 +50,38 @@ def timing_table(fcs: dict[str, pd.DataFrame], rm: pd.Series, rf: pd.Series, cfg
     return pd.DataFrame(rows)
 
 
+def constant_weight_diagnostic(fc: pd.DataFrame, rm: pd.Series, rf: pd.Series, cfg: dict) -> pd.DataFrame:
+    """POST HOC, not pre-registered (requested 2026-12-05 after the Phase 3 summary). Is the timing gain of a
+    forecast (the kitchen-sink OLS) more than its average equity exposure? Compares the forecast's timing strategy
+    with a strategy that holds the forecast strategy's average equity weight over the whole window (an ex post
+    weight, so not implementable) in every month, with the same costs (per unit of change from the drifted
+    weight). CER differences annualised in percent, paired stationary-bootstrap intervals."""
+    tc, bc, sc = cfg["timing"], cfg["bootstrap"], cfg["success_criteria"]
+    g, lvl = tc["gamma"], sc["bootstrap_ci_level"]
+    w = tm.weights(fc["f_model"], rm, g, tc["w_min"], tc["w_max"], tc["var_window"])
+    wb = tm.weights(fc["f_bench"], rm, g, tc["w_min"], tc["w_max"], tc["var_window"])
+    wbar = float(w.mean())
+    const = pd.Series(wbar, index=w.index)
+    cer = lambda x, y: 1200 * ((x.mean() - 0.5 * g * x.var(ddof=1)) - (y.mean() - 0.5 * g * y.var(ddof=1)))
+    shp = lambda x: float(x.mean() / x.std(ddof=1))
+    rows = []
+    for c in sorted({0, cfg["costs"]["main_bp"], *cfg["costs"]["robustness_bp"]}):
+        pm, pc, pb = tm.hold(w, rm, rf, c), tm.hold(const, rm, rf, c), tm.hold(wb, rm, rf, c)
+        a, k, b = pm["rp"].values, pc["rp"].values, pb["rp"].values
+        lo, hi = _ci(cer, [a, k], bc["reps"], bc["mean_block"], cfg["seed"], lvl)
+        klo, khi = _ci(cer, [k, b], bc["reps"], bc["mean_block"], cfg["seed"], lvl)
+        rows.append({"cost_bp": c, "n": len(pm), "w_const": wbar,
+                     "cer_forecast_minus_const": cer(a, k), "cer_fc_lo": lo, "cer_fc_hi": hi,
+                     "cer_const_minus_hist_mean": cer(k, b), "cer_const_lo": klo, "cer_const_hi": khi,
+                     "cer_forecast_minus_hist_mean": cer(a, b),
+                     "sharpe_forecast": shp(pm["rp_excess"]), "sharpe_const": shp(pc["rp_excess"]),
+                     "sharpe_hist_mean": shp(pb["rp_excess"]),
+                     "maxdd_forecast": pn.max_drawdown(100 * pm["rp"]), "maxdd_const": pn.max_drawdown(100 * pc["rp"]),
+                     "turnover_forecast": float(pm["turnover"].mean()), "turnover_const": float(pc["turnover"].mean()),
+                     "w_hist_mean": float(wb.mean())})
+    return pd.DataFrame(rows)
+
+
 def _periods(cfg: dict) -> list[tuple[str, str, str]]:
     ex = cfg["extension"]
     labels = {0: "before 2008", 1: "2008 to 2014", 2: "2015 onward", 3: "2020 onward"}

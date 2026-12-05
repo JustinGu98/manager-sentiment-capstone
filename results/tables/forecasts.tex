@@ -1,0 +1,28 @@
+\begin{tabular}{lrrrrr}
+\toprule
+Forecast & $R^2_{OS}$ (\%) & MSFE-adj & One-sided $p$ & Bonferroni $p$ & Edge share (\%) \\
+\midrule
+\multicolumn{6}{l}{\textit{A. Single-index forecasts, filings index of all operating filers}} \\
+Sentiment, detrended (main) & \ensuremath{-0.32} & \ensuremath{-1.45} & 0.927 & & \\
+Sentiment, level (paper's form) & \ensuremath{-0.62} & \ensuremath{-0.58} & 0.718 & & \\
+\multicolumn{6}{l}{\textit{B. ML with the 14 Goyal-Welch predictors and detrended sentiment}} \\
+OLS (kitchen sink) & \ensuremath{-37.22} & 0.33 & 0.370 & 1.000 &  \\
+Ridge & \ensuremath{-5.52} & \ensuremath{-0.28} & 0.609 & 1.000 & 27 \\
+Elastic net & \ensuremath{-6.18} & \ensuremath{-0.39} & 0.653 & 1.000 & 45 \\
+Random forest & \ensuremath{-3.62} & \ensuremath{-0.24} & 0.594 & 1.000 & 95 \\
+Gradient boosting & \ensuremath{-9.31} & \ensuremath{-0.04} & 0.516 & 1.000 & 95 \\
+Equal-weight combination & \ensuremath{-5.78} & 0.01 & 0.497 &  &  \\
+\multicolumn{6}{l}{\textit{C. Robustness: ML with the sentiment level instead of the detrended index}} \\
+OLS (kitchen sink) & \ensuremath{-32.31} & \ensuremath{-0.03} & 0.512 & 1.000 &  \\
+Ridge & \ensuremath{-0.05} & 0.38 & 0.351 & 1.000 & 55 \\
+Elastic net & \ensuremath{-0.95} & \ensuremath{-1.03} & 0.849 & 1.000 & 59 \\
+Random forest & \ensuremath{-0.54} & 0.34 & 0.367 & 1.000 & 91 \\
+Gradient boosting & \ensuremath{-3.39} & \ensuremath{-1.96} & 0.975 & 1.000 & 100 \\
+Equal-weight combination & \ensuremath{-2.49} & \ensuremath{-0.20} & 0.578 &  &  \\
+\multicolumn{6}{l}{\textit{D. Indices from the MD\&A sample (30 filings per month), detrended}} \\
+FinBERT tone of MD\&A & \ensuremath{-0.82} & \ensuremath{-1.14} & 0.873 & & \\
+Dictionary tone of the same MD\&A & 0.56 & 1.34 & 0.091 & & \\
+Main-document dictionary tone, same filings & \ensuremath{-0.59} & \ensuremath{-1.27} & 0.897 & & \\
+\bottomrule
+\multicolumn{6}{p{0.95\linewidth}}{\footnotesize Benchmark: the historical mean. Bonferroni: one-sided $p$ times five models. Edge share: share of the annual retunes in which some hyperparameter was chosen at the edge of its grid. Diebold-Mariano test of FinBERT against dictionary tone of the same MD\&A: 1.35 (two-sided $p=0.177$). Elastic net: 5,620 of 25,432 fits stopped before the solver's convergence tolerance.} \\
+\end{tabular}

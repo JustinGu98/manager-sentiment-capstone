@@ -1,0 +1,12 @@
+\begin{tabular}{rrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{OLS minus constant weight} & \multicolumn{2}{c}{Constant minus historical mean} & \multicolumn{3}{c}{OLS / constant weight} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-8}
+Cost (bp) & CER (\% p.a.) & 90\% interval & CER (\% p.a.) & 90\% interval & Sharpe & Max.\ DD (\%) & Turnover \\
+\midrule
+0 & 3.25 & [\ensuremath{-1.82}, 8.43] & 1.74 & [\ensuremath{-2.63}, 5.55] & 0.254 / 0.186 & \ensuremath{-29.7} / \ensuremath{-43.3} & 0.270 / 0.005 \\
+10 & 2.94 & [\ensuremath{-2.14}, 8.11] & 1.76 & [\ensuremath{-2.61}, 5.58] & 0.247 / 0.186 & \ensuremath{-29.8} / \ensuremath{-43.3} & 0.270 / 0.005 \\
+25 & 2.45 & [\ensuremath{-2.64}, 7.64] & 1.78 & [\ensuremath{-2.59}, 5.60] & 0.237 / 0.186 & \ensuremath{-30.0} / \ensuremath{-43.3} & 0.270 / 0.005 \\
+50 & 1.65 & [\ensuremath{-3.47}, 6.88] & 1.82 & [\ensuremath{-2.55}, 5.65] & 0.219 / 0.185 & \ensuremath{-30.3} / \ensuremath{-43.3} & 0.270 / 0.005 \\
+\bottomrule
+\multicolumn{8}{p{0.97\linewidth}}{\footnotesize Constant weight 0.83 in equities every month, the OLS strategy's average weight over the whole window (an ex post choice, so not an implementable strategy); the historical-mean strategy's average weight is 0.38. Same window (253 months), costs and cost rule as the OLS strategy. Paired stationary-bootstrap intervals.} \\
+\end{tabular}

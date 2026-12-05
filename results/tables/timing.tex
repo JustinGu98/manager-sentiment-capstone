@@ -1,0 +1,19 @@
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{CER gain (\% p.a.)} & \multicolumn{2}{c}{Sharpe (monthly)} & & \\ \cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Forecast & 10 bp & 90\% interval & 50 bp & 10 bp & 90\% interval & Max.\ DD (\%) & Mean weight \\
+\midrule
+Sentiment, detrended (main) & \ensuremath{-0.62} & [\ensuremath{-1.48}, 0.10] & \ensuremath{-0.71} & 0.121 & [0.028, 0.241] & \ensuremath{-20.0} & 0.44 \\
+Sentiment, level (paper) & 0.09 & [\ensuremath{-0.77}, 1.20] & 0.03 & 0.132 & [0.039, 0.250] & \ensuremath{-21.0} & 0.52 \\
+ML: OLS (kitchen sink) & 4.69 & [0.66, 8.65] & 3.47 & 0.247 & [0.149, 0.365] & \ensuremath{-29.8} & 0.83 \\
+ML: Ridge & \ensuremath{-0.50} & [\ensuremath{-3.18}, 1.96] & \ensuremath{-0.82} & 0.129 & [0.025, 0.252] & \ensuremath{-29.8} & 0.53 \\
+ML: Elastic net & \ensuremath{-1.22} & [\ensuremath{-4.13}, 1.41] & \ensuremath{-1.52} & 0.111 & [0.006, 0.235] & \ensuremath{-29.8} & 0.51 \\
+ML: Random forest & \ensuremath{-1.18} & [\ensuremath{-4.74}, 2.31] & \ensuremath{-1.93} & 0.113 & [0.013, 0.234] & \ensuremath{-30.6} & 0.73 \\
+ML: Gradient boosting & \ensuremath{-2.20} & [\ensuremath{-6.56}, 2.10] & \ensuremath{-3.64} & 0.099 & [0.001, 0.211] & \ensuremath{-29.8} & 0.78 \\
+ML: Equal-weight combination & 1.29 & [\ensuremath{-2.12}, 4.55] & 0.47 & 0.174 & [0.076, 0.292] & \ensuremath{-29.8} & 0.75 \\
+MD\&A: FinBERT & \ensuremath{-0.73} & [\ensuremath{-2.08}, 0.51] & \ensuremath{-0.93} & 0.118 & [0.026, 0.239] & \ensuremath{-21.7} & 0.47 \\
+MD\&A: dictionary & 0.49 & [\ensuremath{-0.45}, 1.59] & 0.21 & 0.167 & [0.067, 0.278] & \ensuremath{-15.1} & 0.35 \\
+MD\&A sample: main document & \ensuremath{-1.50} & [\ensuremath{-3.35}, 0.05] & \ensuremath{-1.74} & 0.092 & [\ensuremath{-0.007}, 0.217] & \ensuremath{-24.2} & 0.48 \\
+\bottomrule
+\multicolumn{8}{p{0.97\linewidth}}{\footnotesize CER gain: certainty-equivalent return of the forecast's strategy minus that of the historical-mean strategy, annualised. Historical-mean strategy at 10 bp: Sharpe 0.148, maximum drawdown \ensuremath{-16.6}\%. No multiple-testing adjustment across the 11 forecasts.} \\
+\end{tabular}

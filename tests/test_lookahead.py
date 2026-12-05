@@ -157,3 +157,19 @@ def test_detrend_min_obs_causal():
     x.iloc[100:110, 0] = np.nan
     _same_up_to_T(ix.detrend(x, 36, 12, 24), ix.detrend(_shock_series(x), 36, 12, 24))
     assert ix.detrend(x, 36, 12, 24).iloc[115:146, 0].notna().all()     # a 10-month gap no longer blanks 36 months
+
+
+def test_seasonal_adjustment_keeps_quarterly_and_drops_unadjusted_annual():
+    """Before a form-type gap exists, quarterly filings keep their raw tone and annual filings are dropped
+    (NaN), so they cannot enter the pooled mean as zeros."""
+    months = pd.period_range("2000-01", "2000-06", freq="M")
+    f = pd.DataFrame({"ym": pd.PeriodIndex(["2000-01"] * 4 + ["2000-06"] * 2, freq="M"),
+                      "is_10k": [True, False, False, True, False, True],
+                      "n_pos": [5.0, 3, 2, 4, 1, 6], "n_neg": [1.0, 1, 1, 2, 0, 1], "n_words": [100.0] * 6})
+    adj = ix.seasonal_adjust(f, months, None, window=36, min_filings=20)
+    raw = (f["n_pos"] - f["n_neg"]) / f["n_words"]
+    q = ~f["is_10k"]
+    assert np.allclose(adj[q], raw[q])
+    assert adj[f["is_10k"]].isna().all()
+    kept = ix.drop_unadjusted(f.assign(tone_used=adj))
+    assert list(kept.index) == list(f.index[q])

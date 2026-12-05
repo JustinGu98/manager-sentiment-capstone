@@ -88,7 +88,9 @@ def seasonal_adjust(f: pd.DataFrame, months: pd.PeriodIndex, by: str | None = No
                     min_filings: int = 20, fallback: pd.Series | None = None, tone: str = "net") -> pd.Series:
     """Form-type adjusted firm tone (decided 2026-12-04 before any Phase 2 out-of-sample run): annual-form
     filings dated in month t lose gap_t of their aggregation unit; quarterly-form filings are unchanged.
-    With `by`, gaps are per group, and groups lacking `min_filings` per family use `fallback` (a market gap)."""
+    With `by`, gaps are per group, and groups lacking `min_filings` per family use `fallback` (a market gap).
+    An annual-form filing whose gap is still undefined (too few earlier filings) gets NaN tone and must be left
+    out of the index (`drop_unadjusted`); quarterly-form filings are never NaN."""
     raw = TONES[tone](f)
     g = form_gap(f, months, by, window, min_filings, tone)
     if by is None:
@@ -98,4 +100,11 @@ def seasonal_adjust(f: pd.DataFrame, months: pd.PeriodIndex, by: str | None = No
         gap = pd.Series(long.reindex(pd.MultiIndex.from_arrays([f["ym"], f[by]])).values, index=f.index)
         if fallback is not None:
             gap = gap.fillna(f["ym"].map(fallback))
-    return raw - f["is_10k"].astype(float) * gap
+    annual = f["is_10k"].astype(bool)
+    return raw.where(~annual, raw - gap)
+
+
+def drop_unadjusted(f: pd.DataFrame, col: str = "tone_used") -> pd.DataFrame:
+    """Filings without a usable tone (annual forms before a form-type gap exists) leave the index; otherwise
+    their NaN tone would count as zero in the pooled mean."""
+    return f[f[col].notna()]

@@ -1,0 +1,23 @@
+\begin{tabular}{p{0.37\linewidth}lll}
+\toprule
+Test & Threshold & Result & Passed \\
+\midrule
+\multicolumn{4}{l}{\textit{(a) Primary, statistical: industry panel, 2005:01 to 2026:01, 43 industries, 10,535 industry-months}} \\
+Pooled $R^2_{OS}$ (\%) & $>0$ & 0.11 & Yes \\
+Panel Clark-West, one-sided $p$ & $<0.05$ & 0.97 ($p=0.165$) & No \\
+Pooled slope, month-clustered $t$ & $<0$ & \ensuremath{-0.16} ($t=\ensuremath{-0.83}$) & Yes \\
+\textbf{Criterion (a)} & & & \textbf{Not met} \\
+\midrule
+\multicolumn{4}{l}{\textit{(b) Economic: long-short industry rotation, 10 bp per unit of turnover, 2005:01 to 2026:01}} \\
+Net Sharpe ratio (monthly) & $>0$ & \ensuremath{-0.047} & No \\
+Net FF5 + momentum $\alpha$ (\% per month), NW $t$ & $>0$ & \ensuremath{-0.08} ($t=\ensuremath{-0.48}$) & No \\
+Stationary-bootstrap one-sided $p$ of $\alpha$ & $\le0.05$ & 0.642 & No \\
+\textbf{Criterion (b)} & & & \textbf{Not met} \\
+\midrule
+\multicolumn{4}{l}{\textit{(c) Secondary, fidelity: market-level filings index, 2007:01 to 2014:12}} \\
+$R^2_{OS}$ (\%), pre-registered index & $>0$ & 0.85 & Yes \\
+Clark-West one-sided $p$, pre-registered index & $<0.10$ & 0.72 ($p=0.235$) & No \\
+\textbf{Criterion (c)} & & & \textbf{Not met} \\
+\textit{Post hoc rerun, chosen variant:} $R^2_{OS}$, $p$ & & 1.99, $p=0.110$ & Not met \\
+\bottomrule
+\end{tabular}

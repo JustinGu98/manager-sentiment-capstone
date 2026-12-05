@@ -11,15 +11,19 @@ import numpy as np
 import pandas as pd
 
 
-def allocate(f: pd.Series, r: pd.Series, rf: pd.Series, gamma: float, w_min: float, w_max: float,
-             var_window: int, cost_bp: float = 0.0) -> pd.DataFrame:
-    """f indexed by formation month t (percent); r, rf monthly in percent indexed by return month.
-    Returns, indexed by return month t+1: w, turnover, rp (net, decimal), rp_excess (net, decimal)."""
+def weights(f: pd.Series, r: pd.Series, gamma: float, w_min: float, w_max: float, var_window: int) -> pd.Series:
+    """Equity weight chosen at the end of each formation month t (index t)."""
+    var = (r / 100.0).rolling(var_window, min_periods=var_window).var()
+    return pd.Series([float(np.clip((ft / 100.0) / (gamma * var.loc[t]), w_min, w_max)) for t, ft in f.items()],
+                     index=f.index, dtype=float)
+
+
+def hold(w: pd.Series, r: pd.Series, rf: pd.Series, cost_bp: float = 0.0) -> pd.DataFrame:
+    """Hold equity weight w_t (index = formation month t) over month t+1. Returns, indexed by return month:
+    w, turnover (change from the drifted weight; 0 in the first month), rp (net, decimal), rp_excess."""
     rd, rfd = r / 100.0, rf / 100.0
-    var = rd.rolling(var_window, min_periods=var_window).var()
     rows, w_prev, rp_prev, rm_prev = [], None, None, None
-    for t, ft in f.items():
-        w = float(np.clip((ft / 100.0) / (gamma * var.loc[t]), w_min, w_max))
+    for t, w in w.items():
         m = t + 1
         if w_prev is None:
             turn = 0.0
@@ -33,6 +37,13 @@ def allocate(f: pd.Series, r: pd.Series, rf: pd.Series, gamma: float, w_min: flo
     out = pd.DataFrame(rows, columns=["m", "w", "turnover", "rp", "rp_excess"]).set_index("m")
     out.index = pd.PeriodIndex(out.index, freq="M")
     return out
+
+
+def allocate(f: pd.Series, r: pd.Series, rf: pd.Series, gamma: float, w_min: float, w_max: float,
+             var_window: int, cost_bp: float = 0.0) -> pd.DataFrame:
+    """f indexed by formation month t (percent); r, rf monthly in percent indexed by return month.
+    Returns, indexed by return month t+1: w, turnover, rp (net, decimal), rp_excess (net, decimal)."""
+    return hold(weights(f, r, gamma, w_min, w_max, var_window), r, rf, cost_bp)
 
 
 def cer(rp: pd.Series, gamma: float) -> float:

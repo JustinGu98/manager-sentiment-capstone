@@ -37,6 +37,14 @@ Never modify those repos. Environment: the existing conda env `storm`; add new p
 * ML sentiment feature: detrended index only; level = robustness run.
 * After verification and rebuild: run Phases 2 and 3, then stop with a summary against every pre-registered criterion.
 
+## Decisions after the Phase 3 review (2026-12-05)
+* Phases 2 and 3 approved as they stand: criteria (a), (b) and (c) not met.
+* Elastic net is not rerun with other settings; its non-convergence is reported as a limitation.
+* Post hoc (labelled): the OLS timing strategy against a constant weight equal to its average equity weight,
+  same window and costs, CER difference with a bootstrap interval; annex table plus one sentence in the results.
+* Manuscript: lead with the replication result (authors' index) and the post-publication and after-cost failure;
+  the fidelity gap and its likely cause go in the abstract.
+
 ## Workflow and approvals
 * Phases: 0 paper and data, 1 faithful replication, 2 extensions, 3 economic value and robustness, 4 manuscript.
   Stop after Phases 0, 1 and 3 and report to Justin before going on.

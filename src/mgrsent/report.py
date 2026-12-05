@@ -218,7 +218,10 @@ def _shade(ax, rec: pd.Series):
             on = None
 
 
-def fig_indices(res: dict, jlmz: pd.Series, bw: pd.DataFrame, detr: pd.Series, path: Path, sel_label: str = ""):
+def fig_indices(res: dict, jlmz: pd.Series, bw: pd.DataFrame, detr: pd.Series, path: Path, sel_label: str = "",
+                long: pd.DataFrame | None = None):
+    """Panel A: paper window. Panels B and C: the long-sample index; with `long` (Phase 2 market index: level,
+    level_unadjusted, z by month) the one actually tested in Phases 2 and 3, else the Phase 1 filings index."""
     fig, ax = plt.subplots(3, 1, figsize=(7, 7.6))
     a, b = "2003-01", "2017-12"
     z = lambda s: (s.loc[a:b] - s.loc[a:b].mean()) / s.loc[a:b].std()
@@ -234,13 +237,17 @@ def fig_indices(res: dict, jlmz: pd.Series, bw: pd.DataFrame, detr: pd.Series, p
     ax[0].set_ylabel("Standardised (2003 to 2017)")
     ax[0].set_title("A. Manager sentiment indices, paper window and update", loc="left", color=NAVY, fontsize=9)
     ax[0].legend(loc="lower center", fontsize=7)
-    lv, sa = I["fs"].loc["1997-01":] * 100, I["fs_sa"].loc["1997-01":] * 100
+    if long is not None:
+        lv, sa, detr = long["level_unadjusted"] * 100, long["level"] * 100, long["z"].dropna()
+    else:
+        lv, sa = I["fs"].loc["1997-01":] * 100, I["fs_sa"].loc["1997-01":] * 100
     _shade(ax[1], bw["recess"].loc["1997-01":])
     ax[1].plot(lv.index.to_timestamp(), lv.values, color=GREY, lw=0.8, label="Unadjusted")
     ax[1].plot(sa.index.to_timestamp(), sa.values, color=NAVY, lw=1.1,
                label="Adjusted for form type (10-K vs 10-Q gap, trailing 36 months)")
     ax[1].set_ylabel("Net tone (% of words)")
-    ax[1].set_title("B. Filings-only index level, 1997 to 2025", loc="left", color=NAVY, fontsize=9)
+    ax[1].set_title("B. Filings-only index level, 1997 to 2025" + (", as tested in Phases 2 and 3" if long is not None
+                    else ""), loc="left", color=NAVY, fontsize=9)
     ax[1].legend(loc="upper right", fontsize=7)
     _shade(ax[2], bw["recess"].loc["1997-01":])
     ax[2].plot(detr.index.to_timestamp(), detr.values, color=MID, lw=0.9)

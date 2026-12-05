@@ -26,7 +26,7 @@ def _tone(f: pd.DataFrame, months: pd.PeriodIndex, cfg: dict, by: str | None, se
                                             fallback=fallback)
     else:
         f["tone_used"] = (f["n_pos"] - f["n_neg"]) / f["n_words"]
-    return f
+    return ix.drop_unadjusted(f)
 
 
 def industry_indices(filings: pd.DataFrame, months: pd.PeriodIndex, cfg: dict, weight: str | None = None,
