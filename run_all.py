@@ -243,10 +243,7 @@ def main():
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
     raw = ROOT / "data" / "raw"
     log.info("Python %s, pandas %s, numpy %s", platform.python_version(), pd.__version__, np.__version__)
-    status = data.download_all(raw, refresh=args.refresh)
-    bad = [k for k, ok in status.items() if not ok]
-    if bad:
-        log.warning("Raw files differ from manifest checksums: %s", bad)
+    data.download_all(raw, refresh=args.refresh)   # DataError if a raw file is missing or differs from the manifest
 
     filings = data.load_filings(raw, cfg["data"]["forms"], out / "cache")
     gw, bw, pls, jlmz = data.load_goyal(raw), data.load_bw(raw), data.load_pls(raw), data.load_jlmz(raw)

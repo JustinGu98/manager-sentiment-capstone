@@ -1,9 +1,11 @@
 """Download, cache and parse every raw input.
 
 Raw files live in data/raw/ and are listed in data/raw/manifest.json (URL, download date, size, SHA-256).
-Later runs read the cache and warn if a checksum differs, so results are exactly reproducible. The SRAF 10X
-Summaries file (197 MB, academic non-commercial terms) is cached in data/raw/sraf/, which is not in git: a fresh
-clone downloads it again and checks it against the manifest. Use --refresh to re-download everything.
+Every run checks every raw file against the manifest and stops with a DataError naming the file, its folder and
+where to get it if a file is missing or its checksum differs (README, "Data setup"). Files in SOURCES download
+automatically; the SRAF cleaned archives and the LM Master Dictionary are manual downloads. Derived word counts are
+rebuilt when missing and must match the manifest when present. Use --refresh to re-download the automatic sources
+and record their new checksums (a new data vintage changes results).
 """
 from __future__ import annotations
 
@@ -55,6 +57,50 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+SRAF_PAGE = "https://sraf.nd.edu/sec-edgar-data/"
+BIG = 100 * 2 ** 20          # files above this size are re-hashed only when their size or mtime changes
+VERIFIED = ".verified.json"  # in data/raw/ (gitignored): size, mtime and SHA-256 of large files already checked
+
+
+class DataError(RuntimeError):
+    """A raw input is missing or differs from data/raw/manifest.json."""
+
+
+def _source(entry: dict) -> str:
+    url = entry["url"]
+    if url.startswith("derived"):
+        return "rebuild it with scripts/build_text_counts.py (delete the file first)"
+    if entry["file"].startswith("sraf/") and "drive." in url:
+        return f"download it from {url} (SRAF page: {SRAF_PAGE})"
+    return f"download it from {url}"
+
+
+def _hash_cached(path: Path, cache: dict) -> str:
+    st = path.stat()
+    c = cache.get(str(path))
+    if st.st_size > BIG and c and c["bytes"] == st.st_size and c["mtime_ns"] == st.st_mtime_ns:
+        return c["sha256"]
+    h = sha256(path)
+    if st.st_size > BIG:
+        cache[str(path)] = {"bytes": st.st_size, "mtime_ns": st.st_mtime_ns, "sha256": h}
+    return h
+
+
+def check_file(raw_dir: Path, key: str, entry: dict, cache: dict, required: bool = True):
+    """Raise DataError if the manifest file `key` is missing (when required) or differs from the manifest."""
+    path = raw_dir / entry["file"]
+    where = f"data/raw/{entry['file']}"
+    if not path.exists():
+        if required:
+            raise DataError(f"Missing raw file {path.name}: expected at {where}; {_source(entry)}, "
+                            f"{entry['bytes']:,} bytes, SHA-256 {entry['sha256']} (README, 'Data setup').")
+        return
+    if path.stat().st_size != entry["bytes"] or _hash_cached(path, cache) != entry["sha256"]:
+        raise DataError(f"Checksum of {where} differs from data/raw/manifest.json (recorded {entry['downloaded']}, "
+                        f"{entry['bytes']:,} bytes, SHA-256 {entry['sha256']}); {_source(entry)}. "
+                        "A different vintage changes the results.")
+
+
 class Manifest:
     def __init__(self, raw_dir: Path):
         self.path = raw_dir / "manifest.json"
@@ -67,32 +113,32 @@ class Manifest:
                        "sha256": sha256(path), **({"note": note} if note else {})}
         self.path.write_text(json.dumps(self.d, indent=2, sort_keys=True) + "\n")
 
-    def verify(self, key: str, path: Path) -> bool:
-        ok = key not in self.d or self.d[key]["sha256"] == sha256(path)
-        if not ok:
-            log.warning("Checksum of %s differs from manifest (file changed since %s)", path.name,
-                        self.d[key]["downloaded"])
-        return ok
-
 
 def download_all(raw_dir: Path, refresh: bool = False) -> dict[str, bool]:
-    """Fetch missing files (or all with refresh) and verify checksums. Returns {key: checksum matches}."""
+    """Fetch the automatic sources that are missing (all of them with refresh), then check every raw file in the
+    manifest: a missing or changed file raises DataError. Derived word counts are checked only when present
+    (run_all rebuilds missing ones). Returns {key: True} for every file checked."""
     man = Manifest(raw_dir)
-    status = {}
+    cache_path = raw_dir / VERIFIED
+    cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
     for key, (fname, url) in SOURCES.items():
         path = raw_dir / fname
         if refresh or not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
             log.info("Downloading %s", url)
-            with urlopen(Request(url, headers=UA), timeout=600) as r:
-                path.write_bytes(r.read())
-            had = key in man.d
-            ok = man.verify(key, path) if had else True
-            if not had or refresh:
+            try:
+                with urlopen(Request(url, headers=UA), timeout=600) as r:
+                    path.write_bytes(r.read())
+            except OSError as e:
+                raise DataError(f"Download of {fname} failed ({e}); download it from {url} and save it as "
+                                f"data/raw/{fname} (README, 'Data setup').") from e
+            if refresh or key not in man.d:
                 man.record(key, path, url)
-            status[key] = ok
-        else:
-            status[key] = man.verify(key, path)
+    status = {}
+    for key, entry in sorted(man.d.items()):
+        check_file(raw_dir, key, entry, cache, required=not entry["url"].startswith("derived"))
+        status[key] = True
+    cache_path.write_text(json.dumps(cache, indent=2, sort_keys=True) + "\n")
     return status
 
 

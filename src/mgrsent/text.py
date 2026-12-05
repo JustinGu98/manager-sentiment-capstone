@@ -149,8 +149,10 @@ def build(sraf: Path, years: str, cfg: dict, n_jobs: int = 8) -> Path | None:
     if out.exists():
         return out
     if not z.exists():
-        log.warning("SRAF cleaned archive missing: %s", z)
-        return None
+        from .data import DataError, SRAF_PAGE
+        raise DataError(f"Missing raw file {z.name}: expected at data/raw/sraf/cleaned/{z.name}; download it from "
+                        f"the SRAF page {SRAF_PAGE} (URL and checksum in data/raw/manifest.json and README, "
+                        "'Data setup').")
     out.parent.mkdir(parents=True, exist_ok=True)
     first, last = _range(cfg)
     df = process_archive(z, sraf / "Loughran-McDonald_MasterDictionary_1993-2025.csv", set(cfg["data"]["forms"]),
@@ -161,7 +163,7 @@ def build(sraf: Path, years: str, cfg: dict, n_jobs: int = 8) -> Path | None:
 
 
 def load_counts(sraf: Path, cfg: dict, archives: list[str] | None = None) -> pd.DataFrame | None:
-    """Counts of the given archives (built from the archives when missing), or None if any is unavailable."""
+    """Counts of the given archives (built from the archives when missing; a missing archive raises DataError)."""
     paths = [build(sraf, y, cfg) for y in (archives or ARCHIVES)]
     if any(p is None for p in paths):
         log.warning("Text counts incomplete: not all SRAF cleaned archives are available")

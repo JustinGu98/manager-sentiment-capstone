@@ -59,6 +59,10 @@ Never modify those repos. Environment: the existing conda env `storm`; add new p
 * AI Act wording quotes Annex III point 5(b) and 5(c) from the Official Journal text (OJ L, 12.7.2024, p. 127).
 * Final gate: from-scratch rerun, `results/reproducibility_check.csv` (scripts/reproducibility_check.py).
 
+## Data setup (2026-12-05)
+* A missing or checksum-mismatched raw file is a hard error (`data.DataError`, names file, folder and source);
+  derived word counts are rebuilt when missing and must match the manifest when present. README "Data setup".
+
 ## Workflow and approvals
 * Phases: 0 paper and data, 1 faithful replication, 2 extensions, 3 economic value and robustness, 4 manuscript.
   Stop after Phases 0, 1 and 3 and report to Justin before going on.

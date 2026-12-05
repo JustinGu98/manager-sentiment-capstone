@@ -19,3 +19,4 @@ data/raw/sraf/
 data/raw/edgar/
 data/raw/factset/
 manuscript/wordcount.*
+data/raw/.verified.json
