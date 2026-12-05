@@ -134,7 +134,7 @@ def table_fidelity_variants(fid: dict, path: Path):
                  f"{num(r['corr_sel'], 3)} & {num(r['corr_val'], 3)} \\\\")
     L += [r"\bottomrule",
           r"\multicolumn{8}{l}{\footnotesize $^{\ast}$ Chosen (highest correlation over 2003 to 2014). "
-          r"$^{\dagger}$ Pre-registered index (Phase 1). Filings: 2003 to 2014, FF48 ex financials and utilities.} \\",
+          r"$^{\dagger}$ Pre-registered index. Filings: 2003 to 2014, FF48 ex financials and utilities.} \\",
           r"\end{tabular}"]
     path.write_text("\n".join(L) + "\n")
 
@@ -247,7 +247,7 @@ def fig_indices(res: dict, jlmz: pd.Series, bw: pd.DataFrame, detr: pd.Series, p
     ax[1].plot(sa.index.to_timestamp(), sa.values, color=NAVY, lw=1.1,
                label="Adjusted for form type (10-K vs 10-Q gap, trailing 36 months)")
     ax[1].set_ylabel("Net tone (% of words)")
-    ax[1].set_title("B. Filings-only index level, 1997 to 2025" + (", as tested in Phases 2 and 3" if long is not None
+    ax[1].set_title("B. Filings-only index level, 1997 to 2025" + (", as used in the long-sample tests" if long is not None
                     else ""), loc="left", color=NAVY, fontsize=9)
     ax[1].legend(loc="upper right", fontsize=7)
     _shade(ax[2], bw["recess"].loc["1997-01":])
