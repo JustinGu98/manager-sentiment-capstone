@@ -78,13 +78,14 @@ def correction_row(out: Path, cfg: dict) -> list[tuple[str, str, str]]:
     r = d.iloc[0]
     sc = cfg["index"]
     return [("Form-type adjustment (long sample)", "None.",
-             f"Annual-form tone minus the trailing {sc['seasonal_window']}-month annual-minus-quarterly gap. "
-             "Corrected after review: while no gap existed, every filing's tone was missing and counted as zero; "
-             "now quarterly filings keep their tone and annual filings without a gap are left out. Only the "
-             f"MD\\&A sample indices are changed ({int(r['months_changed'])} months, "
-             f"{r['first_changed'].replace('-', ':')} to {r['last_changed'].replace('-', ':')}). Market and "
-             "industry indices and criteria (a) and (b) are constant compared to previous run "
-             "(\\texttt{results/reproducibility\\_check.csv}). $R^2_{OS}$ ($p$), prior $\\to$ subsequent: "
+             f"Yearly-form tone minus the trailing {sc['seasonal_window']}-month annual-minus-quarterly gap. "
+             "Corrected after review: while no gap existed, the tone of each filing was missing and counted as zero. "
+             "Now: Quarterly filings retain their tone while annual filings without gaps are excluded. The changes "
+             f"are only for the MD\\&A sample indices ({int(r['months_changed'])} months: "
+             f"{pd.Period(r['first_changed'], 'M').strftime('%B %Y')} to "
+             f"{pd.Period(r['last_changed'], 'M').strftime('%B %Y')}). The market and industry indices and criteria "
+             "(a) and (b) were the same as in the previous run (\\texttt{results/reproducibility\\_check.csv}). "
+             "$R^2_{OS}$ ($p$), prior $\\to$ subsequent: "
              f"{vals}.")]
 
 
@@ -116,18 +117,20 @@ def deviations(res: dict, cfg: dict, fid: dict) -> list[tuple[str, str, str]]:
          f"{variant_text(fid['selected'])} (correlation {rp.num(fid['table'].set_index('variant').loc[fid['selected'], 'corr_sel'])}, "
          f"pre-registered index {rp.num(fid['table'].set_index('variant').loc['sraf_summary|current|with_sb|ff48_ex_fin_util', 'corr_sel'])}). "
          "Its fidelity test was run once and is reported whatever the result."),
-        ("Firm universe", f"Compustat firms with positive total assets, excluding financials and utilities: 264,335 "
-         "filings, 10,414 firms (2003 to 2014).",
+        ("Firm universe", "The dataset includes 264,335 filings and 10,414 Compustat firms with positive total assets "
+         "(excluding financial and utilities sectors) from 2003 to 2014.",
          f"All EDGAR submitters, except FF48 sectors 31 and 44 to 47 by header SIC: {c['n_filings']:,} submissions from "
          f"{c['n_ciks']:,} registrants ({c['n_filings_noSB']:,} and {c['n_ciks_noSB']:,} excluding SB forms). "
          "No Compustat filter; originals only; co-registrant duplicates dropped."),
-        ("Form types", "10-K and 10-Q (small-business forms not mentioned).",
-         "10-K, 10-K405, 10-KT, 10-Q, 10-KSB and 10-QSB: Small firms moved from these forms to 10-K and 10-Q in "
-         "2008 and 2009, so deleting them breaks the sample during the crisis."),
-        ("Aggregation", "Standardised weighted moving average of monthly mean tone aggregation over four months based "
-         "on filing counts.",
-         "Identical trailing window from $t-3$ to $t$ (document does not mention trailing or centred). A univariate "
-         "prediction is invariant to recursive standardisation. Slopes are re-calibrated monthly for out-of-sample data."),
+        ("Form types", "Form 10-K and 10-Q (small-business forms not mentioned).",
+         "Forms 10-K, 10-K405, 10-KT, 10-Q, 10-KSB and 10-QSB. The move by small companies from 10-KSB and 10-QSB "
+         "to 10-K and 10-Q in 2008 and 2009 makes excluding the small-business forms harmful to the sample during "
+         "the crisis."),
+        ("Aggregation", "Four-month moving average of monthly mean tone aggregation, standardised and weighted by "
+         "file counts.",
+         "Trailing window of uniform length from $t-3$ to $t$ (document does not say trailing or centred). A "
+         "univariate forecast is invariant to recursive normalisation. Out of sample, slopes are re-estimated each "
+         "month."),
         ("Returns and predictors", "S\\&P 500 return including dividends, minus the T-bill (Goyal website, 2015 edition).",
          "Same definition in the 2025 Goyal edition. Our mean excess return over the window is "
          f"{rp.num(rp._get(ins, pred='fs', window='paper', h=1)['alpha'])}\\% (paper: {rp.num(P.TABLE2[1][0])}\\%)."),

@@ -199,7 +199,7 @@ def table_fidelity_other(res: dict, path: Path):
 
 def table_deviations(rows: list[tuple[str, str, str]], path: Path):
     R = r">{\raggedright\arraybackslash}"
-    L = [r"\begin{tabular}{" + R + r"p{0.13\linewidth}" + R + r"p{0.27\linewidth}" + R + r"p{0.54\linewidth}}", r"\toprule",
+    L = [r"\begin{tabular}{" + R + r"p{0.12\linewidth}" + R + r"p{0.26\linewidth}" + R + r"p{0.56\linewidth}}", r"\toprule",
          r"Area & Paper & This replication \\", r"\midrule"]
     for a, p, o in rows:
         L.append(f"{a} & {p} & {o} \\\\")
