@@ -1,6 +1,6 @@
-2026-12-05 17:42:53,173 INFO mgrsent: Python 3.11.16, pandas 3.1.2, numpy 2.4.6
-2026-12-05 17:42:53,481 INFO mgrsent: Filings: 1090606 (forms 10-K,10-K405,10-KT,10KT405,10-Q,10-QT,10KSB,10KSB40,10QSB)
-2026-12-05 17:42:58,243 INFO mgrsent.fidelity: Fidelity variant selected: main|current|with_sb|operating (corr 0.597)
-2026-12-05 17:43:06,801 INFO mgrsent: Fidelity criterion (c), pre-registered: {'criterion': 'fidelity', 'r2os': 0.00853053447022567, 'cw': 0.7231874390854633, 'cw_p': 0.23478236740801073, 'threshold_p': 0.1, 'met': False, 'window': '2007-01 to 2014-12', 'n': 96, 'index': 'fs (pre-registered)'}
-2026-12-05 17:43:06,801 INFO mgrsent: Fidelity rerun, chosen variant (post hoc): {'criterion': "fidelity rerun with the variant chosen by correlation with the authors' index (post hoc, run once)", 'r2os': 0.01987587385651146, 'cw': 1.2244442633779309, 'cw_p': 0.11039234006373244, 'threshold_p': 0.1, 'met': False, 'window': '2007-01 to 2014-12', 'n': 96}
-2026-12-05 17:43:06,801 INFO mgrsent: Done in 13.6 s
+2026-12-07 14:11:14,886 INFO mgrsent: Python 3.11.16, pandas 3.1.2, numpy 2.4.6
+2026-12-07 14:11:15,229 INFO mgrsent: Filings: 1090606 (forms 10-K,10-K405,10-KT,10KT405,10-Q,10-QT,10KSB,10KSB40,10QSB)
+2026-12-07 14:11:19,854 INFO mgrsent.fidelity: Fidelity variant selected: main|current|with_sb|operating (corr 0.597)
+2026-12-07 14:11:28,052 INFO mgrsent: Fidelity criterion (c), pre-registered: {'criterion': 'fidelity', 'r2os': 0.00853053447022567, 'cw': 0.7231874390854633, 'cw_p': 0.23478236740801073, 'threshold_p': 0.1, 'met': False, 'window': '2007-01 to 2014-12', 'n': 96, 'index': 'fs (pre-registered)'}
+2026-12-07 14:11:28,053 INFO mgrsent: Fidelity rerun, chosen variant (post hoc): {'criterion': "fidelity rerun with the variant chosen by correlation with the authors' index (post hoc, run once)", 'r2os': 0.01987587385651146, 'cw': 1.2244442633779309, 'cw_p': 0.11039234006373244, 'threshold_p': 0.1, 'met': False, 'window': '2007-01 to 2014-12', 'n': 96}
+2026-12-07 14:11:28,053 INFO mgrsent: Done in 13.2 s

@@ -71,7 +71,7 @@ def correction_row(out: Path, cfg: dict) -> list[tuple[str, str, str]]:
     if not f.exists():
         return []
     d = pd.read_csv(f).set_index(["index", "version"])
-    lab = {"finbert_tone": "FinBERT", "lm_tone": "dictionary, same MD\\&A", "main_tone": "main-document tone"}
+    lab = {"finbert_tone": "FinBERT", "lm_tone": "lexicon, identical MD\\&A", "main_tone": "principal-document sentiment"}
     vals = "; ".join(f"{v} {pct(d.loc[(k, 'before'), 'r2os'])}\\% ({rp.num(d.loc[(k, 'before'), 'cw_p'], 3)}) $\\to$ "
                      f"{pct(d.loc[(k, 'after'), 'r2os'])}\\% ({rp.num(d.loc[(k, 'after'), 'cw_p'], 3)})"
                      for k, v in lab.items())
@@ -81,10 +81,10 @@ def correction_row(out: Path, cfg: dict) -> list[tuple[str, str, str]]:
              f"Annual-form tone minus the trailing {sc['seasonal_window']}-month annual-minus-quarterly gap. "
              "Corrected after review: while no gap existed, every filing's tone was missing and counted as zero; "
              "now quarterly filings keep their tone and annual filings without a gap are left out. Only the "
-             f"MD\\&A-sample indices change ({int(r['months_changed'])} months, "
-             f"{r['first_changed'].replace('-', ':')} to {r['last_changed'].replace('-', ':')}); the market and "
-             "industry indices and criteria (a) and (b) are unchanged against the run before the correction "
-             "(\\texttt{results/reproducibility\\_check.csv}). $R^2_{OS}$ ($p$), before $\\to$ after: "
+             f"MD\\&A sample indices are changed ({int(r['months_changed'])} months, "
+             f"{r['first_changed'].replace('-', ':')} to {r['last_changed'].replace('-', ':')}). Market and "
+             "industry indices and criteria (a) and (b) are constant compared to previous run "
+             "(\\texttt{results/reproducibility\\_check.csv}). $R^2_{OS}$ ($p$), prior $\\to$ subsequent: "
              f"{vals}.")]
 
 
@@ -106,8 +106,8 @@ def deviations(res: dict, cfg: dict, fid: dict) -> list[tuple[str, str, str]]:
          "the filings-only analogue of $S^{FS}$ (the paper's Table 4A)."),
         ("Text and dictionary", "Own parse of full 10-K/10-Q text (Li 2008, 2010), Loughran and McDonald (2011) lists, "
          "tone $=(\\text{pos}-\\text{neg})/\\text{words}$.",
-         "SRAF 10X Summaries (Stage One parse of the full filing) with the current LM lists (Master Dictionary "
-         "1993 to 2025); the denominator counts dictionary words. Same formula, no negation adjustment. "
+         "SRAF 10X Summaries (Stage One parse of the full filing) and the current LM lists (Master Dictionary "
+         "from 1993 to 2025); the denominator counts dictionary words. Same formula, no negation modifier. "
          "This pre-registered index is the one tested by criterion (c)."),
         ("Index construction (fidelity fix, post hoc)", "As above.",
          f"{len(fid['table'][fid['table']['selectable']])} pre-specified variants (text section, word-list vintage, "
@@ -118,17 +118,18 @@ def deviations(res: dict, cfg: dict, fid: dict) -> list[tuple[str, str, str]]:
          "Its fidelity test was run once and is reported whatever the result."),
         ("Firm universe", f"Compustat firms with positive total assets, excluding financials and utilities: 264,335 "
          "filings, 10,414 firms (2003 to 2014).",
-         f"All EDGAR filers, excluding FF48 industries 31 and 44 to 47 by header SIC: {c['n_filings']:,} filings from "
-         f"{c['n_ciks']:,} registrants ({c['n_filings_noSB']:,} and {c['n_ciks_noSB']:,} without SB forms). "
+         f"All EDGAR submitters, except FF48 sectors 31 and 44 to 47 by header SIC: {c['n_filings']:,} submissions from "
+         f"{c['n_ciks']:,} registrants ({c['n_filings_noSB']:,} and {c['n_ciks_noSB']:,} excluding SB forms). "
          "No Compustat filter; originals only; co-registrant duplicates dropped."),
         ("Form types", "10-K and 10-Q (small-business forms not mentioned).",
-         "10-K, 10-K405, 10-KT and 10-Q, plus 10-KSB and 10-QSB: small firms moved from these forms to 10-K and "
-         "10-Q in 2008 and 2009; omitting them breaks the sample at the crisis."),
-        ("Aggregation", "Monthly mean tone, 4-month moving average weighted by filing counts; standardised.",
-         "Same, trailing window $t-3$ to $t$ (the paper does not say trailing or centred). Out of sample, slopes are "
-         "re-estimated each month; a univariate forecast is unaffected by recursive standardisation."),
-        ("Returns and predictors", "S\\&P 500 incl.\\ dividends minus T-bill (Goyal website, 2015 vintage).",
-         "Same definition from the 2025 Goyal vintage. Our mean excess return over the window is "
+         "10-K, 10-K405, 10-KT, 10-Q, 10-KSB and 10-QSB: Small firms moved from these forms to 10-K and 10-Q in "
+         "2008 and 2009, so deleting them breaks the sample during the crisis."),
+        ("Aggregation", "Standardised weighted moving average of monthly mean tone aggregation over four months based "
+         "on filing counts.",
+         "Identical trailing window from $t-3$ to $t$ (document does not mention trailing or centred). A univariate "
+         "prediction is invariant to recursive standardisation. Slopes are re-calibrated monthly for out-of-sample data."),
+        ("Returns and predictors", "S\\&P 500 return including dividends, minus the T-bill (Goyal website, 2015 edition).",
+         "Same definition in the 2025 Goyal edition. Our mean excess return over the window is "
          f"{rp.num(rp._get(ins, pred='fs', window='paper', h=1)['alpha'])}\\% (paper: {rp.num(P.TABLE2[1][0])}\\%)."),
         ("Benchmarks", "$S^{BW}$ and $S^{HJTZ}$ to 2014 from Guofu Zhou's website.",
          "Current vintages (BW March 2026, HJTZ to 2023), re-estimated on longer samples: their correlation is "
