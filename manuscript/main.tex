@@ -19,6 +19,7 @@
 \titleformat{\section}{\large\bfseries\color{navy}}{\thesection.}{0.5em}{}
 \titleformat{\subsection}{\normalsize\bfseries\color{midblue}}{\thesubsection}{0.5em}{}
 \captionsetup{font=small,labelfont={bf,color=navy}}
+\newcommand{\doi}[1]{doi: \href{https://doi.org/#1}{\urlstyle{same}\nolinkurl{#1}}}   % no ligatures: the DOI copies exactly
 
 % ---------------------------------------------------------------- results from run_all.py
 \newcommand{\results}{../results}
@@ -67,7 +68,7 @@ For a professional there are three enquiries that determine the signal's usabili
 \end{enumerate}
 All other analyses are either secondary or robustness checks, and any evaluations that take place after the findings are called post hoc.
 
-\paragraph{Result in brief.} Where feasible, replication is successful: using the authors' published index, my code produces a noteworthy out-of-sample outcome. All three conditions are false. The filing-only rebuild is weaker than the published index (criterion c). Over the \ExtNMonths{} months ending in January 2026, industry sentiment does not have a significant predictive power (criterion a) and the industry rotation loses money after costs (criterion b). Neither machine learning nor FinBERT changes these findings. With the filings index from 2008 to 2014 being inadequate, the design cannot separate post-publication decay from measurement error (Section~\ref{sec:robust}).
+\paragraph{Result in brief.} Where feasible, replication is successful: using the authors' published index, my code produces a noteworthy out-of-sample outcome. All three criteria fail. The filing-only rebuild is weaker than the published index (criterion c). Over the \ExtNMonths{} months ending in January 2026, industry sentiment does not have a significant predictive power (criterion a) and the industry rotation loses money after costs (criterion b). Neither machine learning nor FinBERT changes these findings. With the filings index from 2008 to 2014 being inadequate, the design cannot separate post-publication decay from measurement error (Section~\ref{sec:robust}).
 
 % ======================================================================
 \section{Data and Methodology}
@@ -106,7 +107,7 @@ Table~\ref{tab:fidelity} sets the paper's numbers beside mine. With the authors'
 \resizebox{\linewidth}{!}{\inputtable{fidelity}}
 \end{table}
 
-The filings-only rebuild is much weaker. The pre-registered index has an out-of-sample $R^2$ of \FsOosRsq\% ($p=\FsCwP$), and the variant chosen by correlation reaches \FsSelOosRsq\% ($p=\FsSelCwP$, post hoc), so criterion (c) is \FidelityMet. The reason is likely the measurement, not the technique. The selected variation correlates at \CorrAuthFsSel{} with the index of the authors. The filings variable in the document correlates at \PaperCorrMsFs{} with the composite index and has an in-sample $R^2$ of \PaperFsIsRsq\% versus my \FsSelIsRsq\%. The missing earnings calls carry half of the index's weight in the paper. The details of construction are more important than they deserve. All the variants have an absolute correlation lower than \VariantMaxAbsCorrVal{} with the authors' index from 2015 to 2017. In post hoc sensitivity analyses not used for selection purposes, keeping financial and utility filers results in an $R^2$ of \FsAllOosRsq\% ($p=\FsAllCwP$), while removing small business forms gives \FsNoSBOosRsq\%. A signal this sensitive to the firm universe is fragile. The authors' index, Figure~\ref{fig:oos}A shows, reaps the majority of its benefits in 2008 and 2009.
+The filings-only rebuild is much weaker. The pre-registered index has an out-of-sample $R^2$ of \FsOosRsq\% ($p=\FsCwP$), and the variant chosen by correlation reaches \FsSelOosRsq\% ($p=\FsSelCwP$, post hoc), so criterion (c) is \FidelityMet. The reason is likely the measurement, not the technique. The selected variation correlates at \CorrAuthFsSel{} with the index of the authors. The filings variable in the document correlates at \PaperCorrMsFs{} with the composite index and has an in-sample $R^2$ of \PaperFsIsRsq\% versus my \FsSelIsRsq\%. The missing earnings calls carry half of the index's weight in the paper. Construction details matter more than they should. All the variants have an absolute correlation lower than \VariantMaxAbsCorrVal{} with the authors' index from 2015 to 2017. In post hoc sensitivity analyses not used for selection purposes, keeping financial and utility filers results in an $R^2$ of \FsAllOosRsq\% ($p=\FsAllCwP$), while removing small business forms gives \FsNoSBOosRsq\%. A signal this sensitive to the firm universe is fragile. The authors' index, Figure~\ref{fig:oos}A shows, reaps the majority of its benefits in 2008 and 2009.
 
 \begin{figure}[!htbp]\centering
 \inputfig{fig_oos}{0.82}
@@ -115,7 +116,7 @@ The filings-only rebuild is much weaker. The pre-registered index has an out-of-
 
 \subsection{Industry panel: criterion (a)}\label{sec:panel}
 
-All pre-registered examinations are listed in Table~\ref{tab:criteria}. The pooled out-of-sample $R^2$ is \PanelRsq\% over \ExtNMonths{} months and \PanelN{} industry-months. For the panel the Clark-West statistic is \PanelCw{} ($p=\PanelCwP$). The pooled slope for the full sample is \PanelSlope{} with a month-clustered $t$-value of \PanelSlopeT. The sign agrees with the paper, and the recursive slope is negative in \PanelSlopeNegShare\% of months, but the effect is too small to detect. Criterion (a) has not been met. The \NIndDropped{} industries without an index are exactly the financial and utility sectors excluded by the SIC filter, leaving \NIndustries{} sectors. The panel line in Fig.~\ref{fig:oos}B is all the time close to 0.
+All pre-registered examinations are listed in Table~\ref{tab:criteria}. The pooled out-of-sample $R^2$ is \PanelRsq\% over \ExtNMonths{} months and \PanelN{} industry-months. For the panel the Clark-West statistic is \PanelCw{} ($p=\PanelCwP$). The pooled slope for the full sample is \PanelSlope{} with a month-clustered $t$-value of \PanelSlopeT. The sign agrees with the paper, and the recursive slope is negative in \PanelSlopeNegShare\% of months, but the effect is too small to detect. Criterion (a) has not been met. The \NIndDropped{} industries without an index are exactly the financial and utility sectors excluded by the SIC filter, leaving \NIndustries{} sectors. The panel line in Figure~\ref{fig:oos}B stays close to zero throughout.
 
 \begin{table}[!htbp]\centering\small
 \caption{Pre-registered criteria, out-of-sample tests from \ExtOosStart{} to \ExtOosEnd{} (criteria a and b) and 2007 to 2014 (criterion c)}\label{tab:criteria}
