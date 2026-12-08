@@ -130,6 +130,8 @@ academic non-commercial use), files derived from them, and the authors' update n
 
 ## Reproduce
 
+Install from `environment.yml` (Python 3.11.16) or `requirements.txt`: both pin the exact package versions that produced the committed results.
+
 ```bash
 conda activate storm                  # or: pip install -r requirements.txt
 python -m pytest -q tests             # look-ahead and pipeline tests
