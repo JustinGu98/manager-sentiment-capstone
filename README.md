@@ -11,11 +11,11 @@ paper's dictionary approach?**
 
 | Phase | Content | Status |
 |---|---|---|
-| 0 | Paper design, data feasibility, power, criteria (`docs/phase0_paper_and_data.md`) | Done, approved 2026-12-04; criteria pre-registered in commit 479693e |
+| 0 | Paper design, data feasibility, power, criteria | Done, approved 2026-12-04; criteria pre-registered in commit 479693e |
 | 1 | Faithful replication over 2003-2014: authors' published index first, then our filings-only index; fidelity and deviations tables | Done, approved 2026-12-04. The authors' index reproduces the paper's out-of-sample result; fidelity criterion (c) not met, also not in the post hoc rerun with the variant chosen by correlation |
 | 2 | Long sample (1997-2025), 43-industry panel (financial and utility SICs excluded), ML forecast combinations, FinBERT tone index | Done, approved 2026-12-05. Criteria (a) and (b) not met (`results/criteria.json`) |
 | 3 | Market timing, industry rotation, subperiods, robustness; post hoc constant-weight diagnostic and post hoc test of the authors' index over 2015-2017 | Done, approved 2026-12-05 |
-| 4 | LaTeX manuscript (`manuscript/main.tex`, `main.pdf`); body word count with `scripts/wordcount.sh` | Complete: review fixes applied 2026-12-05; from-scratch reproducibility gate passed (`results/reproducibility_check.csv`); not pushed |
+| 4 | Manuscript (kept outside this code-only repository) | Complete: review fixes applied 2026-12-05; from-scratch reproducibility gate passed (`results/reproducibility_check.csv`) |
 
 ## Data
 
@@ -138,9 +138,6 @@ python run_all.py --phase2            # Phases 1 to 3: results/ CSVs, tables, fi
                                       # with cached FinBERT scores; about 2 h when the 10,440 MD&A sections are scored)
 python run_all.py                     # Phase 1 only; rebuilds the tables, figures and macros of Phases 2 and 3
                                       # from the existing result files
-cd manuscript && latexmk -pdf main.tex   # bibliography style plainnat-hyphen.bst: plainnat with plain hyphens in pages
-sh scripts/wordcount.sh               # body word count on the rendered PDF (needs pypdf); writes manuscript/bodywords.tex
-                                      # (cover-page word count, not itself counted) and rebuilds main.pdf if it changed
 python scripts/reproducibility_check.py HEAD 3bb22d4:"pre-correction run"
                                       # after a fresh run: every results file against the committed results and
                                       # against the run before the seasonal-adjustment correction (tolerance 1e-10)

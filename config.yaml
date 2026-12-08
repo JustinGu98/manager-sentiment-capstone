@@ -1,6 +1,6 @@
 # Manager Sentiment and Stock Returns: configuration.
 # Every number in the manuscript is produced from these settings.
-# STATUS: Phase 0 decisions 1-9 APPROVED by Justin on 2026-12-04 (docs/phase0_paper_and_data.md, Section 7).
+# STATUS: Phase 0 decisions 1-9 APPROVED by Justin on 2026-12-04.
 # The success_criteria block was committed before any out-of-sample run and is never changed afterwards.
 # Any further change to this file needs Justin's explicit approval.
 seed: 42

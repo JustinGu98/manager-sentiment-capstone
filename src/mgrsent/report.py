@@ -1,4 +1,4 @@
-"""LaTeX tables, figures and number macros consumed by manuscript/main.tex."""
+"""LaTeX tables, figures and number macros for the paper (results/tables, results/figures, results/numbers.tex)."""
 from __future__ import annotations
 
 from pathlib import Path

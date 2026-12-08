@@ -2,13 +2,6 @@
 __pycache__/
 *.pyc
 results/cache/
-manuscript/*.aux
-manuscript/*.bbl
-manuscript/*.blg
-manuscript/*.log
-manuscript/*.out
-manuscript/*.fls
-manuscript/*.fdb_latexmk
 .DS_Store
 .pytest_cache/
 results_old/
@@ -18,6 +11,9 @@ results_old/
 data/raw/sraf/
 data/raw/edgar/
 data/raw/factset/
-manuscript/wordcount.*
 data/raw/.verified.json
 data/raw/JLMZ_update.pdf
+
+# kept outside this code-only repository
+docs/
+CLAUDE.md
