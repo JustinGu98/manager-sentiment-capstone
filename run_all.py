@@ -105,7 +105,7 @@ def deviations(res: dict, cfg: dict, fid: dict) -> list[tuple[str, str, str]]:
         ("Conference calls", "Factiva FD Wire, 113,570 calls, 5,859 firms; $S^{CC}$ is half of $S^{MS}$.",
          "None: earnings-call transcripts require a commercial licence, so the index uses public filings only. It is "
          "the filings-only analogue of $S^{FS}$ (the paper's Table 4A)."),
-        ("Text and dictionary", "Own parse of full 10-K/10-Q text (Li 2008, 2010), Loughran and McDonald (2011) lists, "
+        ("Text and dictionary", "Own parse of full 10-K/10-Q text, Loughran and McDonald (2011) lists, "
          "tone $=(\\text{pos}-\\text{neg})/\\text{words}$.",
          "SRAF 10X Summaries (Stage One parse of the full filing) and the current LM lists (Master Dictionary "
          "from 1993 to 2025); the denominator counts dictionary words. Same formula, no negation modifier. "
