@@ -133,7 +133,7 @@ academic non-commercial use), files derived from them, and the authors' update n
 Install from `environment.yml` (Python 3.11.16) or `requirements.txt`: both pin the exact package versions that produced the committed results.
 
 ```bash
-conda activate storm                  # or: pip install -r requirements.txt
+conda activate mgrsent                # or: pip install -r requirements.txt
 python -m pytest -q tests             # look-ahead and pipeline tests
 python scripts/build_text_counts.py   # word counts from the ten SRAF cleaned archives (about 70 min; cached)
 python run_all.py --phase2            # Phases 1 to 3: results/ CSVs, tables, figures, numbers.tex (34 to 40 min

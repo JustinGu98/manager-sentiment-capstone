@@ -1,5 +1,5 @@
 # Exact versions of the storm environment that produced the committed results
-name: storm
+name: mgrsent
 channels:
   - defaults
 dependencies:
