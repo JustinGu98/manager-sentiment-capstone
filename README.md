@@ -133,6 +133,7 @@ academic non-commercial use), files derived from them, and the authors' update n
 Install from `environment.yml` (Python 3.11.16) or `requirements.txt`: both pin the exact package versions that produced the committed results.
 
 ```bash
+conda env create -f environment.yml
 conda activate mgrsent                # or: pip install -r requirements.txt
 python -m pytest -q tests             # look-ahead and pipeline tests
 python scripts/build_text_counts.py   # word counts from the ten SRAF cleaned archives (about 70 min; cached)
